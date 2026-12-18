@@ -10,23 +10,24 @@
 //#define USE_GLTT
 
 #include <map>
+#include <string>
 
 #include "gucci.h"
 #include "gucci_internal.h"
 #include "tosser.h"
 
 #ifdef USE_FTGL
-#  ifdef WIN32
-#include <FTFace.h>
-#include <FTGLBitmapFont.h>
-//#include <FTGLPixmapFont.h>
-#  else
-#include <ftgl/FTFace.h>
-#include <ftgl/FTGLBitmapFont.h>
-//#include <ftgl/FTGLPixmapFont.h>
-#  endif
+#include <FTGL/ftgl.h>
 
 static std::map<int, FTGLBitmapFont *> fonts;
+
+// FTGL expects UTF-8, while the game edits and stores single-byte strings.
+static std::wstring FontText(const char *text)
+{
+    std::wstring result;
+    while (*text) result += static_cast<unsigned char>(*text++);
+    return result;
+}
 //static std::map<int, FTGLPixmapFont *> fonts;
 #endif // USE_FTGL
 
@@ -50,7 +51,9 @@ using namespace std;
 
 #include "mmgr.h"
 
+#ifdef USE_GLTT
 static BTree<FTFace *> faces;
+#endif
 
 int  gci_defaultfont = HELVETICA_12;
 bool gci_truetypeenabled = false;
@@ -100,26 +103,17 @@ bool GciUnregisterTrueTypeFont( const char *filename )
     return true;
 }
 
+#ifdef USE_GLTT
 static FTFace * RegisterFace( const char *familyname, const char *filename )
 {
     if (faces.GetData(familyname))
         return faces.GetData(familyname);
     
-    FTFace *face;
-#ifdef USE_GLTT
-	face = new FTFace();
+    FTFace *face = new FTFace();
     if (!face->open(filename)) {
         delete face;
         return NULL;
     }
-#endif // USE_GLTT
-#ifdef USE_FTGL
-	face = new FTFace(filename);
-    if (face->Error() != 0) {
-        delete face;
-        return NULL;
-    }
-#endif // USE_GLTT
     faces.PutData(familyname, face);
     return face;
 }
@@ -133,6 +127,8 @@ static void UnregisterFace( const char *familyname )
     }
 }
 
+
+#endif
 
 void GciDrawText ( int x, int y, char *text, int STYLE )
 {
@@ -148,7 +144,7 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
 		FTGLBitmapFont *font = fonts[STYLE];
 		//FTGLPixmapFont *font = fonts[STYLE];
         glRasterPos2i(x, y);
-		font->Render(text);
+		font->Render(FontText(text).c_str());
 #endif // USE_FTGL
 
         }
@@ -165,7 +161,7 @@ int GciTextWidth ( char *text, int STYLE )
 #endif
 #ifdef USE_FTGL
     float llx, lly, llz, urx, ury, urz;
-    fonts[STYLE]->BBox( text, llx, lly, llz, urx, ury, urz );
+    fonts[STYLE]->BBox( FontText(text).c_str(), llx, lly, llz, urx, ury, urz );
     return (int)(fabs(llx - urx) + 0.5);
 #endif
   }
@@ -177,12 +173,12 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
 {
 
     if (gci_truetypeenabled) {
+#ifdef USE_GLTT
         FTFace *face = RegisterFace( fontname, filename );
         
         if (!face)
             return false;
         
-#ifdef USE_GLTT
         int pointSize = int (size * 72.0 / 96.0 + 0.5);
         
         GLTTBitmapFont *font = new GLTTBitmapFont(face);
@@ -239,7 +235,7 @@ void GciDeleteAllTrueTypeFonts ()
     //for (map<int, FTGLPixmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
         GciDeleteTrueTypeFont(x->first);
 #endif
-    // Delete all the frickin' faces
+#ifdef USE_GLTT
 
     DArray <FTFace *> *thefaces = faces.ConvertToDArray ();
     
@@ -256,6 +252,7 @@ void GciDeleteAllTrueTypeFonts ()
 
     delete thefaces;
     faces.Empty ();
+#endif
     fonts.clear ();
 
 #ifdef USE_GLTT

@@ -29,6 +29,7 @@
 
 
 #include "interface/interface.h"
+#include "interface/localinterface/worldmap/rectangle.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/nuclearwarscreen_interface.h"
 
@@ -185,29 +186,17 @@ void NuclearWarScreenInterface::ClickLocation ( Button *button )
 
 	// Set the players physical location 
 
-	char unused [64];
-	int index;
-	sscanf ( button->name, "%s %d", unused, &index );
-
-	const PhysicalGatewayLocation *pgl;
-	if ( game->GetWorldMapType () == Game::defconworldmap ) {
-		UplinkAssert (index < NUM_PHYSICALGATEWAYLOCATIONS_DEFCON);
-		pgl = &(PHYSICALGATEWAYLOCATIONS_DEFCON[index]);
-	}
-	else {
-		UplinkAssert (index < NUM_PHYSICALGATEWAYLOCATIONS);
-		pgl = &(PHYSICALGATEWAYLOCATIONS[index]);
-	}
-	UplinkAssert (pgl);
+	Button *map = EclGetButton ( "nuclearwar_largemap" );
+    UplinkAssert (map);
 
     NuclearWarScreenInterface *nwsi = (NuclearWarScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen();
     UplinkAssert (nwsi);
 
     NuclearWar_Nuke *nuke = new NuclearWar_Nuke ();
-    nuke->sx = NumberGenerator::RandomNumber ( 640 );
+    nuke->sx = map->x + NumberGenerator::RandomNumber ( map->width );
     nuke->sy = 0;
-    nuke->x = (int) NumberGenerator::RandomNormalNumber ( (float) SX(pgl->x), 20.0f );
-    nuke->y = (int) NumberGenerator::RandomNormalNumber ( (float) SY(pgl->y), 20.0f );
+    nuke->x = (int) NumberGenerator::RandomNormalNumber ( (float) (button->x - map->x), 20.0f );
+    nuke->y = (int) NumberGenerator::RandomNormalNumber ( (float) (button->y - map->y), 20.0f );
     nuke->time = (int) EclGetAccurateTime ();
     nuke->sound = false;
     nwsi->nukes.PutData ( nuke );
@@ -270,10 +259,11 @@ void NuclearWarScreenInterface::Create ( ComputerScreen *newcs )
 		int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
 	    int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
 
-		int x1 = 23;
-		int y1 = 50;
-		int fullsizeX = screenw - x1 * 2;
-		int fullsizeY = (int) ( 316.0 * ( fullsizeX / 595.0 ) );
+		const MapRectangle map = FitWorldMap(screenw, screenh);
+        int x1 = map.x1;
+        int y1 = map.y1;
+        int fullsizeX = map.width;
+        int fullsizeY = map.height;
 
 		// Black out the background
 
@@ -312,21 +302,21 @@ void NuclearWarScreenInterface::Create ( ComputerScreen *newcs )
 			char tooltip [128];
 			UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Simulate attack on this site", pgl->city );
 
-			EclRegisterButton ( x1 + SX(pgl->x), y1 + SY(pgl->y), 7, 7, pgl->city, tooltip, bname );
+			EclRegisterButton ( x1 + pgl->x * fullsizeX / VIRTUAL_WIDTH, y1 + pgl->y * fullsizeY / VIRTUAL_HEIGHT, 7, 7, pgl->city, tooltip, bname );
 			EclRegisterButtonCallbacks ( bname, DrawLocation, ClickLocation, button_click, button_highlight );
 
 		}
 
 		// Create some helpfull text
 
-		EclRegisterButton ( 50, y1 + fullsizeY + 20, 400, 70, " ", " ", "nuclearwar_helptext" );
+		EclRegisterButton ( x1, y1 + fullsizeY + 20, 400, 70, " ", " ", "nuclearwar_helptext" );
 		EclRegisterButtonCallbacks ( "nuclearwar_helptext", textbutton_draw, NULL, NULL, NULL );
 		EclRegisterCaptionChange ( "nuclearwar_helptext", "Good Evening, Dr Falken.\n"
                                                           "Would you like to play a game?", 2000 );
 
         // Exit button
 
-        EclRegisterButton ( 540, 465, 100, 15, "Close", "How about a nice game of chess?", "nuclearwar_close" );
+        EclRegisterButton ( x1 + fullsizeX - 100, y1 + fullsizeY + 20, 100, 15, "Close", "How about a nice game of chess?", "nuclearwar_close" );
         EclRegisterButtonCallback ( "nuclearwar_close", CloseClick );
 
         // Bring some buttons forward

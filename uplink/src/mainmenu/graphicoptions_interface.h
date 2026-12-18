@@ -33,6 +33,8 @@ protected:
 	static void ToggleBoxDraw ( Button *button, bool highlighted, bool clicked );
 	static void ToggleBoxClick ( Button *button );
 
+    static void ShowResolutions(int page);
+    static void ResolutionPageClick ( Button *button );
     static void ScreenOptionDraw ( Button *button, bool highlighted, bool clicked );
     static void ScreenOptionClick ( Button *button );
 

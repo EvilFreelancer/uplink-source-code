@@ -1,3 +1,5 @@
+For current builds use README.md and CMake. The instructions below describe the historical Developer CD toolchain.
+
 *** BUILDING WIDNOWS ***
 
 Contents:

@@ -132,12 +132,17 @@ void SgPlaylist_NextSong ()
 
     if ( playlist ) {
 
-        ++songindex;
-        if ( songindex >= playlist->songs.Size() ) songindex = 0;
-        char *songtitle = playlist->songs.GetData(songindex);
-
-        SgPlayMod ( RsArchiveFileOpen ( songtitle ) );
-        strcpy ( currentsong, songtitle );
+        // Skip a failed load, but do not spin every frame if all tracks are bad.
+        for (int attempt = 0; attempt < playlist->NumSongs(); ++attempt) {
+            songindex = (songindex + 1) % playlist->NumSongs();
+            char *songtitle = playlist->songs.GetData(songindex);
+            SgPlayMod(RsArchiveFileOpen(songtitle));
+            if (!SgModFinished()) {
+                strcpy(currentsong, songtitle);
+                return;
+            }
+        }
+        SgPlaylist_Stop();
 
     }
     else

@@ -18,8 +18,8 @@
 
 #include "world/world.h"
 #include "world/generator/numbergenerator.h"
-#include "world/VLocation.h"
-#include "world/Player.h"
+#include "world/vlocation.h"
+#include "world/player.h"
 
 #include "interface/localinterface/worldmap/worldmap_layout.h"
 
@@ -118,7 +118,7 @@ const char *WorldMapInterfaceObject::GetIP () const
 
 }
 
-void WorldMapInterfaceObject::Draw ( int xOffset, int yOffset, float zoom )
+void WorldMapInterfaceObject::Draw ( const MapRectangle &map, float scrollX, float scrollY, float zoom )
 {
 
     switch ( TYPE ) {
@@ -142,8 +142,8 @@ void WorldMapInterfaceObject::Draw ( int xOffset, int yOffset, float zoom )
 			else
 				glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
 
-            int xPos = (int) ( 23 + ( (x - 23) - xOffset ) * zoom );
-            int yPos = (int) ( 50 + ( (y - 50) - yOffset ) * zoom );
+            int xPos = map.x1 + MapPixel(x + 3 - map.x1, scrollX, map.width, zoom) - 3;
+            int yPos = map.y1 + MapPixel(y + 3 - map.y1, scrollY, map.height, zoom) - 3;
  
             if ( xPos >= 0 && yPos >= 0 ) {
             
@@ -220,7 +220,7 @@ WorldMapInterfaceLabel::~WorldMapInterfaceLabel ()
 
 }
 
-void WorldMapInterfaceLabel::Draw ( int xOffset, int yOffset, float zoom )
+void WorldMapInterfaceLabel::Draw ( const MapRectangle &map, float scrollX, float scrollY, float zoom )
 {
     switch (TYPE) {
     case WORLDMAPOBJECT_LABEL:
@@ -243,8 +243,8 @@ void WorldMapInterfaceLabel::Draw ( int xOffset, int yOffset, float zoom )
         int dX = x - baseX;
         int dY = y - baseY;
 
-        int xPos = (int) ( 23 + ( (baseX - 23) - xOffset ) * zoom );
-        int yPos = (int) ( 50 + ( (baseY - 50) - yOffset ) * zoom );
+        int xPos = map.x1 + MapPixel(baseX + 3 - map.x1, scrollX, map.width, zoom) - 3;
+        int yPos = map.y1 + MapPixel(baseY + 3 - map.y1, scrollY, map.height, zoom) - 3;
 
         xPos += dX;
         yPos += dY;

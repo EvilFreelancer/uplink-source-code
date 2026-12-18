@@ -14,7 +14,9 @@
 
   */
 
+#if defined(_MSC_VER)
 #define CRASH_REPORTS
+#endif
 
 #if defined(WIN32) && defined(CRASH_REPORTS)
 #define _WIN32_WINDOWS 0x0500	// for IsDebuggerPresent
@@ -59,9 +61,7 @@
 #include "app/miscutils.h"
 #include "app/serialise.h"
 
-#ifndef WIN32
-#include "app/binreloc.h"
-#endif
+#include <SDL_filesystem.h>
 
 #include "options/options.h"
 
@@ -394,11 +394,9 @@ void RunUplink ( int argc, char **argv )
 			
 		// Initialise each of the modules
 
-#ifdef WIN32
-		Init_App      ( argv[0] );
-#else
-		Init_App      ( br_find_exe(NULL) );
-#endif
+		char *base = SDL_GetBasePath ();
+		Init_App ( base ? base : argv[0] );
+		SDL_free ( base );
 		Init_Options  ( argc, argv );
 
 #if defined(FULLGAME) || defined(TESTGAME)
@@ -546,7 +544,11 @@ void Init_App ( char *argv0 )
 #ifdef WIN32
     printf ( "Win32 Build\n" );
 #else
+#ifdef __APPLE__
+    printf ( "macOS Build\n" );
+#else
     printf ( "Linux Build\n" );
+#endif
 #endif
     printf ( "%s\n", app->release );
 
@@ -945,9 +947,11 @@ void Init_Options ( int argc, char **argv )
 		else if ( type == '!' ) {												// Set option value
 			++i;
 			if ( i < argc ) {
-				int newvalue;
-				sscanf ( argv [i], "%d", &newvalue );
-				app->GetOptions ()->SetOptionValue ( optionname, newvalue );
+				int newvalue = 0;
+				if ( sscanf ( argv [i], "%d", &newvalue ) == 1 )
+					app->GetOptions ()->SetOptionValue ( optionname, newvalue );
+				else
+					printf ( "Invalid value for %s\n", optionname );
 #ifdef _DEBUG
 				printf ( "Parsed command line option : %s %d\n", optionname, newvalue ); 
 #endif
@@ -979,9 +983,6 @@ void Init_Options ( int argc, char **argv )
 
 	printf ( "\n" );
 	
-    SetWindowScaleFactor ( app->GetOptions ()->GetOptionValue("graphics_screenwidth") / 640.0f,
-                           app->GetOptions ()->GetOptionValue("graphics_screenheight") / 480.0f );
-
 	if ( app->GetOptions ()->IsOptionEqualTo ( "game_debugstart", 1 ) ) 	
 		printf ( "=====DEBUGGING INFORMATION ENABLED=====\n" );
 
@@ -1219,8 +1220,22 @@ void Init_OpenGL ( int argc, char **argv )
 	opengl_initialise ( argc, argv );
 
 
-	app->GetOptions ()->SetOptionValue ( "crash_graphicsinit", 0, "", true, false );
-	app->GetOptions ()->Save ( NULL );
+    // Both the crash-recovery file and a normal shutdown must store SDL window units.
+    Options *options = app->GetOptions();
+    int pixelW = options->GetOptionValue("graphics_screenwidth");
+    int pixelH = options->GetOptionValue("graphics_screenheight");
+    int windowW, windowH;
+    GciWindowSize(&windowW, &windowH);
+    options->SetOptionValue("crash_graphicsinit", 0, "", true, false);
+    options->SetOptionValue("graphics_screenwidth", windowW);
+    options->SetOptionValue("graphics_screenheight", windowH);
+    options->Save(NULL);
+    if (pixelW != windowW || pixelH != windowH) {
+        options->RequestShutdownChange("graphics_screenwidth", windowW);
+        options->RequestShutdownChange("graphics_screenheight", windowH);
+        options->SetOptionValue("graphics_screenwidth", pixelW);
+        options->SetOptionValue("graphics_screenheight", pixelH);
+    }
 
 }
 

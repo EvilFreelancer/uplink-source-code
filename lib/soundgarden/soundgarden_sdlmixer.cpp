@@ -14,28 +14,30 @@
 #include <unistd.h>
 #endif // WIN32
 
-#include <SDL/SDL_mixer.h>
-#include <SDL/SDL.h>
+#ifndef SDL_MAIN_HANDLED
+#define SDL_MAIN_HANDLED
+#endif
+#include <SDL.h>
+#include <SDL_mixer.h>
+#include <mikmod.h>
+#include <atomic>
 
 #include "tosser.h"
 #include "soundgarden.h"
 
 #include "mmgr.h"
 
-static Mix_Music *currentmod = NULL;
+static MODULE *currentmod = NULL;
+static bool musicReady = false;
+static std::atomic<bool> musicFinished(false);
+static std::atomic<int> musicVolume(85);
 static BTree <Mix_Chunk *> cache;					// Stores sounds already loaded
-
-//static pthread_t mikmod_update_thread;
-//static bool sg_thread_termination_requested = false;
-
-//static void SgDebugPrintf( const char *fmt, ... );
-static void * SgUpdateMikModThread( void *arg );
 
 static void SgPrintActualSoundSettings();
 static void SgPrintSDLMixerVersionInfo();
 static void SgSetProcessPriority();
 
-static int playerVolume = SDL_MIX_MAXVOLUME / 2;
+static const int sampleRate = 22050;
 
 static bool SgInitialised = false;
 
@@ -63,6 +65,8 @@ void SgInitialise ()
 {
   /* Initialise the SoundGarden library */
 
+  if (SgInitialised) return;
+  SDL_SetMainReady();
   SgPrintSDLMixerVersionInfo();
 
 #ifdef _DEBUG
@@ -77,8 +81,9 @@ void SgInitialise ()
   int fragmentSize = 512;
 
   //if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, fragmentSize)==-1) {
-  if (Mix_OpenAudio(22050, MIX_DEFAULT_FORMAT, 2, fragmentSize)==-1) {
+  if (Mix_OpenAudioDevice(sampleRate, AUDIO_S16SYS, 2, fragmentSize, NULL, 0)==-1) {
     printf("Mix_OpenAudio error: %s\n", Mix_GetError());
+    SDL_QuitSubSystem(SDL_INIT_AUDIO);
     return;
   }
 
@@ -88,11 +93,17 @@ void SgInitialise ()
   /* Reserve the first channel for music effects */
   Mix_ReserveChannels(1);
 
+  // Uplink ships MikMod UNI files, unsupported by SDL_mixer builds using XMP.
+  MikMod_RegisterDriver(&drv_nos);
+  MikMod_RegisterAllLoaders();
+  md_mixfreq = sampleRate;
+  md_mode = DMODE_16BITS | DMODE_STEREO | DMODE_SOFT_MUSIC | DMODE_INTERP;
+  musicReady = MikMod_Init(NULL) == 0;
+  if (!musicReady) printf("MikMod initialization failed: %s\n", MikMod_strerror(MikMod_errno));
+  SgInitialised = true;
   SgPrintActualSoundSettings();  
   
   SgSetProcessPriority();
-
-  SgInitialised = true;
 };
 
 static void SgSetProcessPriority()
@@ -129,7 +140,7 @@ static void SgPrintActualSoundSettings()
     SgDebugPrintf("Mix_QuerySpec: %s\n",Mix_GetError());
   }
   else {
-    char *format_str="Unknown";
+    const char *format_str="Unknown";
     switch(format) {
     case AUDIO_U8: format_str="U8"; break;
     case AUDIO_S8: format_str="S8"; break;
@@ -150,9 +161,13 @@ void SgShutdown()
     return;
 
   SgStopMod();
+  if (musicReady) MikMod_Exit();
+  musicReady = false;
 
   Mix_HaltChannel(-1); /* Stop playback on all channels */
   Mix_CloseAudio();
+  SDL_QuitSubSystem(SDL_INIT_AUDIO);
+  SgInitialised = false;
 }
 
 void SgPlaySound ( char *fullfilename, char *id, bool synchronised )
@@ -199,76 +214,49 @@ void SgPlaySound ( char *fullfilename, char *id, bool synchronised )
   }
 }
 
-static int musicVol()
+// Only the audio thread touches MikMod while the hook is installed.
+static void SDLCALL mixModule(void *, Uint8 *stream, int length)
 {
-	//return (int) ( playerVolume / 20.0 * ( MIX_MAX_VOLUME / 4.0 ) );
-	return (int) ( playerVolume / 20.0 * ( MIX_MAX_VOLUME / 1.5 ) );
+  md_musicvolume = musicVolume.load();
+  VC_WriteBytes(reinterpret_cast<SBYTE *>(stream), length);
+  if (!Player_Active()) musicFinished.store(true);
 }
 
 void SgPlayMod ( char *fullfilename )
 {
-
-  if (!SgInitialised)
-    return;
-
-  SgStopMod ();
-
-  currentmod=Mix_LoadMUS(fullfilename);
-
-  /* didn't work -> exit with errormsg. */
-
-  if(currentmod==NULL){
-    SgDebugPrintf("SoundGarden WARNING : Failed to load music file %s\n (%s)\n", 
-      fullfilename, Mix_GetError());
+  if (!musicReady) return;
+  SgStopMod();
+  currentmod = fullfilename ? Player_Load(fullfilename, 64, 0) : NULL;
+  if (!currentmod) {
+    printf("Cannot load music %s: %s\n", fullfilename ? fullfilename : "(missing)",
+           MikMod_strerror(MikMod_errno));
+    musicFinished.store(true);
     return;
   }
-
-  /*  start playing the module: */
-        
-  Mix_VolumeMusic(musicVol());
-	
-  //Mix_PlayMusic(currentmod, 0 /* loops */);
-  if ( Mix_PlayMusic(currentmod, -1 /* loops */) == -1 ) {
-    SgDebugPrintf("SoundGarden WARNING : Failed to play music file %s\n (%s)\n", 
-      fullfilename, Mix_GetError());
-    return;
-  }
-        
-  SgDebugPrintf ( "SoundGarden Playing Music : %s\n", fullfilename );
-
+  currentmod->wrap = 1;
+  Player_Start(currentmod);
+  Mix_HookMusic(mixModule, NULL);
 }
 
 void SgSetModVolume ( int newvolume )
 {
-  if (!SgInitialised)
-    return;
-
-  SgDebugPrintf ( "SoundGarden Music Volume: %d\n", newvolume );
-    
-  playerVolume = newvolume;
-  Mix_VolumeMusic( musicVol() );
+  musicVolume.store(SDL_clamp(newvolume * 85 / 20, 0, 128));
 }
 
 void SgStopMod ()
 {
-  if (!SgInitialised)
-    return;
-
   if (currentmod) {
-    Mix_HaltMusic();
-    Mix_FreeMusic(currentmod);  /* and free the module */
+    Mix_HookMusic(NULL, NULL);
+    Player_Stop();
+    Player_Free(currentmod);
     currentmod = NULL;
   }
+  musicFinished.store(false);
 }
 
 bool SgModFinished ()
 {
-  if (!SgInitialised)
-    return false;
-
-  return !currentmod || !Mix_PlayingMusic ();
+  return musicFinished.load();
 }
 
 #endif
-//#endif
-

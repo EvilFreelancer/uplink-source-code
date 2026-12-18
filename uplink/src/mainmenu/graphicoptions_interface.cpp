@@ -33,6 +33,64 @@ int GraphicOptionsInterface::newColourDepth = 0;
 int GraphicOptionsInterface::newRefresh = 0;
 bool GraphicOptionsInterface::screenSettingsChanged = false;
 
+static const int modesPerPage = 15;
+
+void GraphicOptionsInterface::ShowResolutions(int page)
+{
+    bool fullscreen = false;
+    for (int i = 0; ; ++i) {
+        char name[48];
+        UplinkSnprintf(name, sizeof(name), "graphic_option %d", i);
+        Button *option = EclGetButton(name);
+        if (!option) break;
+        UplinkSnprintf(name, sizeof(name), "graphic_value %d", i);
+        bool enabled = EclGetButton(name)->caption[0] == '1';
+        if (!strcmp(option->caption, "fullscreen")) fullscreen = enabled;
+    }
+    GciScreenModeList *modes = GciListScreenModes(fullscreen);
+    int count = modes->NumUsed();
+    if (page == 0 && count > 0) {
+        int selected = 0;
+        for (; selected < count; ++selected) {
+            GciScreenMode *mode = modes->GetData(selected);
+            if (newScreenWidth == (int)mode->w && newScreenHeight == (int)mode->h) break;
+        }
+        if (selected == count) {
+            // A window-only preset may not exist after switching to fullscreen.
+            newScreenWidth = modes->GetData(0)->w;
+            newScreenHeight = modes->GetData(0)->h;
+            screenSettingsChanged = true;
+        }
+    }
+    int pages = (count + modesPerPage - 1) / modesPerPage;
+    if (page >= pages) page = 0;
+    Button *next = EclGetButton("graphic_nextpage");
+    next->userinfo = page;
+    char caption[48];
+    UplinkSnprintf(caption, sizeof(caption), "More (%d/%d)", page + 1, pages);
+    next->SetCaption(caption);
+    next->x = pages > 1 ? 50 : -200;
+    for (int i = 0; i < modesPerPage; ++i) {
+        char name[48];
+        UplinkSnprintf(name, sizeof(name), "graphic 1 %d 0", i);
+        Button *row = EclGetButton(name);
+        int index = page * modesPerPage + i;
+        row->x = index < count ? 50 : -200;
+        if (index < count) {
+            GciScreenMode *mode = modes->GetData(index);
+            UplinkSnprintf(caption, sizeof(caption), "%ux%u", mode->w, mode->h);
+            row->SetCaption(caption);
+        }
+    }
+    GciDeleteScreenModeArrayData(modes);
+    delete modes;
+}
+
+void GraphicOptionsInterface::ResolutionPageClick ( Button *button )
+{
+    ShowResolutions(button->userinfo + 1);
+}
+
 
 void GraphicOptionsInterface::ReturnToMainMenuClick ( Button *button )
 {
@@ -149,6 +207,9 @@ void GraphicOptionsInterface::ToggleBoxClick ( Button *button )
 	else
 		button2->SetCaption ( "0" );
 
+    UplinkSnprintf(name2, sizeof(name2), "graphic_option %d", buttonindex);
+    if (!strcmp(EclGetButton(name2)->caption, "fullscreen")) ShowResolutions(0);
+
 }
 
 
@@ -241,6 +302,7 @@ void GraphicOptionsInterface::ScreenOptionDraw ( Button *button, bool highlighte
     int valueA;
     int valueB;
     sscanf ( button->name, "%s %d %d %d", unused, &type, &valueA, &valueB );
+    if (type == 1 && sscanf(button->caption, "%dx%d", &valueA, &valueB) != 2) return;
 
     bool currentValue = false;
     if ( type == 1 && 
@@ -313,6 +375,7 @@ void GraphicOptionsInterface::ScreenOptionClick ( Button *button )
     int valueA;
     int valueB;
     sscanf ( button->name, "%s %d %d %d", unused, &type, &valueA, &valueB );
+    if (type == 1 && sscanf(button->caption, "%dx%d", &valueA, &valueB) != 2) return;
 
     if ( type == 1 ) {
 
@@ -450,50 +513,16 @@ void GraphicOptionsInterface::Create ()
         //
         // Additional resolution change buttons
 
-        int startY = screenh - 170;
-		GciScreenModeList *modes = GciListScreenModes();
-
-
-		int numModes = modes->NumUsed();
-		if (modes->NumUsed() > 0) {
-			printf( "Using gathered resolutions.\n" );
-	        startY = screenh - (numModes * 20) - 50;
-			RegisterButton ( 50, startY, 100, 15, "RESOLUTION", "Select your screen resolution", "graphic_screenrestitle" );        
-
-
-			int vert_offset = 30;
-			char cap[48];
-			char nm[48];
-			for ( int i = 0; i < modes->Size(); ++i ) {
-				if ( modes->ValidIndex( i ) ) {
-					GciScreenMode *mode = modes->GetData( i );
-					if ( mode != NULL ) {
-						UplinkSnprintf( cap, sizeof ( cap ), "%dx%d", mode->w, mode->h );
-						UplinkSnprintf( nm, sizeof ( nm ), "graphic 1 %d %d", mode->w, mode->h );
-						RegisterButton ( 50, startY + vert_offset, 100, 15, cap, "Choose this resolution", nm);
-						EclRegisterButtonCallbacks ( nm, ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
-						vert_offset += 20;
-					}
-				}
-			}
-		} else {
-			printf( "Using predefined resolutions.\n" );
-			RegisterButton ( 50, startY, 100, 15, "RESOLUTION", "Select your screen resolution", "graphic_screenrestitle" );        
-			RegisterButton ( 50, startY + 30, 100, 15, "640x480", "Choose this resolution", "graphic 1 640 480" );
-			RegisterButton ( 50, startY + 50, 100, 15, "800x600", "Choose this resolution", "graphic 1 800 600" );
-			RegisterButton ( 50, startY + 70, 100, 15, "1024x768", "Choose this resolution", "graphic 1 1024 768" );
-			RegisterButton ( 50, startY + 90, 100, 15, "1280x1024", "Choose this resolution", "graphic 1 1280 1024" );
-			RegisterButton ( 50, startY + 110, 100, 15, "1600x1200", "Choose this resolution", "graphic 1 1600 1200" );
-			EclRegisterButtonCallbacks ( "graphic 1 640 480", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
-			EclRegisterButtonCallbacks ( "graphic 1 800 600", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
-			EclRegisterButtonCallbacks ( "graphic 1 1024 768", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
-			EclRegisterButtonCallbacks ( "graphic 1 1280 1024", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
-			EclRegisterButtonCallbacks ( "graphic 1 1600 1200", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
-		}
-
-		GciDeleteScreenModeArrayData( modes );
-		delete modes;
-		modes = NULL;
+        int startY = screenh - modesPerPage * 20 - 70;
+        RegisterButton(50, startY, 100, 15, "RESOLUTION", "Select your screen resolution", "graphic_screenrestitle");
+        for (int i = 0; i < modesPerPage; ++i) {
+            char name[48];
+            UplinkSnprintf(name, sizeof(name), "graphic 1 %d 0", i);
+            RegisterButton(50, startY + 30 + i * 20, 100, 15, "", "Choose this resolution", name);
+            EclRegisterButtonCallbacks(name, ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight);
+        }
+        RegisterButton(50, startY + 30 + modesPerPage * 20, 100, 15, "", "Next page of resolutions", "graphic_nextpage");
+        EclRegisterButtonCallback("graphic_nextpage", ResolutionPageClick);
 
         RegisterButton ( 170, startY, 100, 15, "COLOUR DEPTH", "Select your colour depth", "graphic_colourdepthtitle" );
         RegisterButton ( 170, startY + 30, 100, 15, "8 Bit", "Choose this colour depth", "graphic 2 8 0" );
@@ -516,11 +545,11 @@ void GraphicOptionsInterface::Create ()
         EclRegisterButtonCallbacks ( "graphic 3 100 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
 
 
-        newScreenWidth = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
-        newScreenHeight = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
+        GciWindowSize(&newScreenWidth, &newScreenHeight);
         newColourDepth = app->GetOptions ()->GetOptionValue ("graphics_screendepth");
         newRefresh = app->GetOptions ()->GetOptionValue ("graphics_screenrefresh" );
         screenSettingsChanged = false;
+        ShowResolutions(0);
 
 	}
 

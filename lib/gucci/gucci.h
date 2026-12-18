@@ -24,6 +24,8 @@
 // Screen resolution functions ---------------------
 
 
+bool GciDesktopSize ( int *width, int *height );
+void GciWindowSize ( int *width, int *height );
 void GciStoreScreenSize ();
 bool GciSetScreenSize ( int width, int height, 
                         int bpp = -1, int refresh = -1 );			// Returns true (success) or false (failure)
@@ -72,7 +74,7 @@ void GciDeleteAllTrueTypeFonts ();
 char *GciInitGraphicsLibrary ( int graphics_flags );
 char *GciInitGraphics( const char *caption,
 		      int graphics_flags, 
-		      int screenWidth, int screenHeight, 
+		      int &screenWidth, int &screenHeight,
 		      int screenDepth, int screenRefreshRate,
 		      int argc, char *argv[] );
 
@@ -144,7 +146,7 @@ struct GciScreenMode {
 
 typedef DArray<GciScreenMode *> GciScreenModeList;
 
-GciScreenModeList *GciListScreenModes();
+GciScreenModeList *GciListScreenModes(bool fullscreen);
 void GciDeleteScreenModeArrayData(GciScreenModeList *);
 
 GciScreenMode *GciGetClosestScreenMode ( int width, int height );

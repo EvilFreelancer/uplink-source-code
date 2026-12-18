@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <dirent.h>
+#include <execinfo.h>
 #endif
 
 #include <GL/gl.h>
@@ -444,66 +445,14 @@ void SetColour ( char *colourName )
 }
 
 
-unsigned *getRetAddress(unsigned *mBP)
+void PrintStackTrace ()
 {
+    void *frames[64];
 #ifdef WIN32
-	unsigned *retAddr;
-
-	__asm {
-		mov eax, [mBP]
-		mov eax, ss:[eax+4];
-		mov [retAddr], eax
-	}
-
-	return retAddr;
+    int count = CaptureStackBackTrace ( 0, 64, frames, NULL );
 #else
-	unsigned **p = (unsigned **) mBP;
-	return p[1];
+    int count = backtrace ( frames, 64 );
 #endif
+    for ( int i = 0; i < count; ++i )
+        printf ( "retAddress = %p\n", frames[i] );
 }
-
-void PrintStackTrace()
-{
-
-	// Get our frame pointer, chain upwards
-	unsigned *framePtr;
-    unsigned *previousFramePtr = NULL;
-
-    
-#ifdef WIN32
-	__asm { 
-		mov [framePtr], ebp
-	}
-#else
-	asm (
-	    "movl %%ebp, %0;"
-	    :"=r"(framePtr)
-	    );
-#endif
-	while(framePtr) {
-		                
-		printf("retAddress = %p\n", getRetAddress(framePtr));
-		framePtr = *(unsigned **)framePtr;
-
-	    // Frame pointer must be aligned on a
-	    // DWORD boundary.  Bail if not so.
-	    if ( (unsigned long) framePtr & 3 )   
-		break;                    
-
-        if ( framePtr <= previousFramePtr )
-            break;
-
-        // Can two DWORDs be read from the supposed frame address?          
-#ifdef WIN32
-        if ( IsBadWritePtr(framePtr, sizeof(PVOID)*2) ||
-             IsBadReadPtr(framePtr, sizeof(PVOID)*2) )
-            break;
-#endif
-
-        previousFramePtr = framePtr;
-    
-    }
-	
-
-}
-

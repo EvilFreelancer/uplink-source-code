@@ -94,15 +94,21 @@ void opengl_initialise (int argc, char **argv)
 		UplinkAbort ( errorMessageInitLib );
 	}
 
-	GciScreenMode *mode = GciGetClosestScreenMode ( screenWidth, screenHeight );
-	if ( mode->w != screenWidth || mode->h != screenHeight ) {
-		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", mode->w );
-		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", mode->h );
-		screenWidth = mode->w;
-		screenHeight = mode->h;
-	}
-	delete mode;
-
+    if ( runFullScreen ) {
+        GciScreenMode *mode = GciGetClosestScreenMode ( screenWidth, screenHeight );
+        screenWidth = mode->w;
+        screenHeight = mode->h;
+        delete mode;
+    }
+    else {
+        int desktopW = 1024, desktopH = 768;
+        GciDesktopSize(&desktopW, &desktopH);
+        if (screenWidth < 640 || screenHeight < 480 || screenWidth > desktopW || screenHeight > desktopH ||
+            app->GetOptions()->IsOptionEqualTo("graphics_safemode", 1)) {
+            screenWidth = desktopW < 1024 ? desktopW : 1024;
+            screenHeight = desktopH < 768 ? desktopH : 768;
+        }
+    }
 	char *errorMessageInit = GciInitGraphics( "uplink",
 			 graphics_flags, 
 			 screenWidth, screenHeight,
@@ -111,6 +117,12 @@ void opengl_initialise (int argc, char **argv)
 	if ( errorMessageInit ) {
 		UplinkAbort ( errorMessageInit );
 	}
+
+    app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", screenWidth );
+    app->GetOptions ()->SetOptionValue ( "graphics_screenheight", screenHeight );
+    SetWindowScaleFactor ( screenWidth / 640.0f, screenHeight / 480.0f );
+    if ( debugging ) printf ( "Display: %dx%d %s\n", screenWidth, screenHeight,
+                              runFullScreen ? "fullscreen" : "windowed" );
 
 	if ( debugging ) printf ( "Initialising OpenGL...\n" );
 	init();

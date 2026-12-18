@@ -64,4 +64,24 @@ public:
 
 
 
+// Reserve the top HUD and enough room below the map for controls and tooltips.
+inline MapRectangle FitWorldMap(int screenWidth, int screenHeight)
+{
+    const int top = 50;
+    const int availableHeight = screenHeight - top - 100;
+    int width = screenWidth - 46;
+    int height = width * 316 / 595;
+    if (height > availableHeight) {
+        height = availableHeight;
+        width = height * 595 / 316;
+    }
+    return MapRectangle((screenWidth - width) / 2, top, width, height);
+}
+
+// Project the marker centre, keeping the seven-pixel click target fixed at any zoom.
+inline int MapPixel(int pixel, float scroll, int extent, float zoom)
+{
+    return static_cast<int>((pixel - scroll * extent) * zoom);
+}
+
 #endif

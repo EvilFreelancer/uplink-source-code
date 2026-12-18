@@ -62,10 +62,6 @@ protected:
     static int GetScaledY ( int y, int SIZE );
     
     static MapRectangle GetLargeMapRect();
-    static int GetLargeMapX1();
-    static int GetLargeMapY1();
-    static int GetLargeMapWidth();
-    static int GetLargeMapHeight();
 
 	static void UpdateAccessLevel();
 

@@ -279,15 +279,12 @@ void WorldMapInterface::DrawAllObjects ()
 
     // Draw all labels
 
-	int mapWidth = GetLargeMapWidth();
-	int mapHeight = GetLargeMapHeight();
+	const MapRectangle map = GetLargeMapRect();
     for ( int i = 0; i < labels.Size (); ++i ) {
 
         WorldMapInterfaceLabel *object = labels.GetData (i);
         UplinkAssert (object);
-        object->Draw ( (int) ( scrollX * mapWidth ),
-                       (int) ( scrollY * mapHeight ),
-                       zoom );
+        object->Draw ( map, scrollX, scrollY, zoom );
 
     }
 
@@ -297,9 +294,7 @@ void WorldMapInterface::DrawAllObjects ()
 
         WorldMapInterfaceObject *object = locations.GetData (il);
         UplinkAssert (object);
-        object->Draw ( (int) ( scrollX * mapWidth ),
-                       (int) ( scrollY * mapHeight ),
-                       zoom );
+        object->Draw ( map, scrollX, scrollY, zoom );
 
     }
 
@@ -722,8 +717,8 @@ void WorldMapInterface::DrawLocation ( Button *button, bool highlighted, bool cl
 
 		// Make sure the info box doesn't get clipped
 
-		if ( x < 0 ) x = 0;
-		if ( y < 0 ) y = 0;
+		if ( x < largemap->x ) x = largemap->x;
+		if ( y < largemap->y ) y = largemap->y;
 		if ( x + w + 2 > largemap->x + largemap->width )  x = largemap->x + largemap->width - w - 2;
 		if ( y + h + 2 > largemap->y + largemap->height ) y = largemap->y + largemap->height - h - 2;
 
@@ -861,31 +856,10 @@ void WorldMapInterface::ZoomButtonDraw ( Button *button, bool highlighted, bool 
 
 }
 
-int WorldMapInterface::GetLargeMapX1()
+MapRectangle WorldMapInterface::GetLargeMapRect()
 {
-    return 23;
-}
-
-int WorldMapInterface::GetLargeMapY1()
-{
-    return 50;
-}
-
-int WorldMapInterface::GetLargeMapWidth()
-{
-    int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
-    return screenw - GetLargeMapX1() * 2;
-}
-
-int WorldMapInterface::GetLargeMapHeight()
-{
-    int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-    return (int) ( 316.0 * ( GetLargeMapWidth() / 595.0 ) );
-}
-
-MapRectangle WorldMapInterface::GetLargeMapRect() 
-{
-    return MapRectangle(GetLargeMapX1(), GetLargeMapY1(), GetLargeMapWidth(), GetLargeMapHeight());
+    return FitWorldMap(app->GetOptions()->GetOptionValue("graphics_screenwidth"),
+                       app->GetOptions()->GetOptionValue("graphics_screenheight"));
 }
 
 void WorldMapInterface::RemoveTempConnectionButton()
@@ -946,8 +920,8 @@ void WorldMapInterface::ProgramLayoutEngine()
 
 			bool notDisplayed = i != 0 && ( !vl->displayed || !player->HasLink ( vl->ip ) );
 
-            layout->AddLocation ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + GetLargeMapX1() - 3, 
-		            		      GetScaledY ( vl->y, WORLDMAP_LARGE ) + GetLargeMapY1() - 3,
+            layout->AddLocation ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + GetLargeMapRect().x1 - 3,
+                                  GetScaledY ( vl->y, WORLDMAP_LARGE ) + GetLargeMapRect().y1 - 3,
         			    	      vl->computer, vl->ip, notDisplayed );
 
             zoom = oldZoom;
@@ -997,8 +971,8 @@ void WorldMapInterface::ProgramLayoutEngine()
             scrollX = 0.0;
             scrollY = 0.0;
 
-            layout->AddLocation ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + GetLargeMapX1() - 3, 
-                                  GetScaledY ( vl->y, WORLDMAP_LARGE ) + GetLargeMapY1() - 3,
+            layout->AddLocation ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + GetLargeMapRect().x1 - 3,
+                                  GetScaledY ( vl->y, WORLDMAP_LARGE ) + GetLargeMapRect().y1 - 3,
                                   vl->computer, vl->ip );
 
             zoom = oldZoom;
@@ -1043,8 +1017,8 @@ void WorldMapInterface::ProgramLayoutEnginePartial()
             scrollX = 0.0;
             scrollY = 0.0;
 
-            layout->AddLocation ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + GetLargeMapX1() - 3, 
-		            		      GetScaledY ( vl->y, WORLDMAP_LARGE ) + GetLargeMapY1() - 3,
+            layout->AddLocation ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + GetLargeMapRect().x1 - 3,
+                                  GetScaledY ( vl->y, WORLDMAP_LARGE ) + GetLargeMapRect().y1 - 3,
         			    	      vl->computer, vl->ip, true );
 
             zoom = oldZoom;
@@ -1132,6 +1106,11 @@ void WorldMapInterface::LoadConnection ()
 
 }
 
+static void DrawMapBackdrop(Button *button, bool, bool)
+{
+    clear_draw(button->x, button->y, button->width, button->height);
+}
+
 void WorldMapInterface::CreateWorldMapInterface_Large ()
 {
 
@@ -1152,6 +1131,10 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
     
     int start = (int) EclGetAccurateTime();
 
+    // Hide the previous screen in the margins and intercept clicks on its controls.
+    int screenWidth = app->GetOptions()->GetOptionValue("graphics_screenwidth");
+    EclRegisterButton ( 0, y1, screenWidth, fullsizeY + 28, "", "", "worldmap_backdrop" );
+    EclRegisterButtonCallbacks ( "worldmap_backdrop", DrawMapBackdrop, NULL, NULL, NULL );
     EclRegisterButton ( x1, y1, fullsizeX, fullsizeY, "", "", "worldmap_largemap" );                                                
 	if ( game->GetWorldMapType () == Game::defconworldmap )
 		button_assignbitmap ( "worldmap_largemap", "worldmaplarge_defcon.tif" );
@@ -1174,33 +1157,33 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
     // Create a text box for help messages
 
     //EclRegisterButton ( 120, y1 + fullsizeY + 3, 340, 25, "", "", "worldmap_texthelp" );
-	EclRegisterButton ( 235, y1 + fullsizeY + 3, 340, 25, "", "", "worldmap_texthelp" ); 
+	EclRegisterButton ( x1 + 225, y1 + fullsizeY + 3, fullsizeX - 393, 25, "", "", "worldmap_texthelp" );
     EclRegisterButtonCallbacks ( "worldmap_texthelp", textbutton_draw, NULL, NULL, NULL );
 
     // Create the control buttons
 
-    EclRegisterButton ( 20, y1 + fullsizeY + 5, 50, 15, "Save", "Store the current connection settings", "worldmap_saveconnection" );
+    EclRegisterButton ( x1, y1 + fullsizeY + 5, 50, 15, "Save", "Store the current connection settings", "worldmap_saveconnection" );
     EclRegisterButtonCallback ( "worldmap_saveconnection", SaveConnectionClick );
 
-    EclRegisterButton ( 75, y1 + fullsizeY + 5, 50, 15, "Load", "Load previously saved connection settings", "worldmap_loadconnection" );
+    EclRegisterButton ( x1 + 55, y1 + fullsizeY + 5, 50, 15, "Load", "Load previously saved connection settings", "worldmap_loadconnection" );
     EclRegisterButtonCallback ( "worldmap_loadconnection", LoadConnectionClick );
 
-    EclRegisterButton ( 150, y1 + fullsizeY + 5, 15, 15, "-", "Zoom out", "worldmap_zoomout" );
+    EclRegisterButton ( x1 + 130, y1 + fullsizeY + 5, 15, 15, "-", "Zoom out", "worldmap_zoomout" );
     EclRegisterButtonCallback ( "worldmap_zoomout", ZoomOutClick );
 
-    EclRegisterButton ( 170, y1 + fullsizeY + 5, 50, 15, "---", "Click to zoom", "worldmap_zoom" );
+    EclRegisterButton ( x1 + 150, y1 + fullsizeY + 5, 50, 15, "---", "Click to zoom", "worldmap_zoom" );
     EclRegisterButtonCallbacks ( "worldmap_zoom", ZoomButtonDraw, ZoomButtonClick, button_click, button_highlight );
 
-    EclRegisterButton ( 225, y1 + fullsizeY + 5, 15, 15, "+", "Zoom in", "worldmap_zoomin" );
+    EclRegisterButton ( x1 + 205, y1 + fullsizeY + 5, 15, 15, "+", "Zoom in", "worldmap_zoomin" );
     EclRegisterButtonCallback ( "worldmap_zoomin", ZoomInClick );
 
-    EclRegisterButton ( 455, y1 + fullsizeY + 5, 70, 15, "Cancel", "Cancels changes made to your connection", "worldmap_cancel" );
+    EclRegisterButton ( x1 + fullsizeX - 163, y1 + fullsizeY + 5, 70, 15, "Cancel", "Cancels changes made to your connection", "worldmap_cancel" );
     EclRegisterButtonCallback ( "worldmap_cancel", CancelClick );
 
-    EclRegisterButton ( 530, y1 + fullsizeY + 5, 70, 15, "", "", "worldmap_connect" );
+    EclRegisterButton ( x1 + fullsizeX - 88, y1 + fullsizeY + 5, 70, 15, "", "", "worldmap_connect" );
     EclRegisterButtonCallbacks ( "worldmap_connect", ConnectDraw, ConnectClick, ConnectMouseDown, ConnectMouseMove );
     
-    EclRegisterButton ( 605, y1 + fullsizeY + 6, 13, 13, "", "Close the World Map screen", "worldmap_close" );
+    EclRegisterButton ( x1 + fullsizeX - 13, y1 + fullsizeY + 6, 13, 13, "", "Close the World Map screen", "worldmap_close" );
     button_assignbitmaps ( "worldmap_close", "close.tif", "close_h.tif", "close_c.tif" );
     EclRegisterButtonCallback ( "worldmap_close", CloseClick );
     
@@ -1272,6 +1255,7 @@ void WorldMapInterface::RemoveWorldMapInterface ()
         }
         else if ( mapsize == WORLDMAP_LARGE ) {
 
+            EclRemoveButton ( "worldmap_backdrop" );
             EclRemoveButton ( "worldmap_largemap" );
 
             EclRemoveButton ( "worldmap_saveconnection" );
@@ -1342,10 +1326,11 @@ int WorldMapInterface::GetScaledX ( int x, int SIZE )
         case WORLDMAP_SMALL:
             return (int) ( ( (float) x / (float) VIRTUAL_WIDTH ) * EclGetButton ( "worldmap_smallmap" )->width );
 
-        case WORLDMAP_LARGE:
-            float fullSize = ( (float) x / (float) VIRTUAL_WIDTH ) * GetLargeMapWidth();
-            return (int) ( ( fullSize * zoom ) - ( scrollX * GetLargeMapWidth() * zoom ) );
-            break;
+        case WORLDMAP_LARGE: {
+            int extent = GetLargeMapRect().width;
+            int pixel = (int) ( (float) x / VIRTUAL_WIDTH * extent );
+            return MapPixel(pixel, scrollX, extent, zoom);
+        }
 
     }
 
@@ -1364,10 +1349,11 @@ int WorldMapInterface::GetScaledY ( int y, int SIZE )
         case WORLDMAP_SMALL:
             return (int) ( ( (float) y / (float) VIRTUAL_HEIGHT ) * EclGetButton ( "worldmap_smallmap" )->height );
 
-        case WORLDMAP_LARGE:
-            float fullsize = ( (float) y / (float) VIRTUAL_HEIGHT ) * GetLargeMapHeight();
-            return (int) ( ( fullsize * zoom ) - ( scrollY * GetLargeMapHeight() * zoom ) );
-            break;
+        case WORLDMAP_LARGE: {
+            int extent = GetLargeMapRect().height;
+            int pixel = (int) ( (float) y / VIRTUAL_HEIGHT * extent );
+            return MapPixel(pixel, scrollY, extent, zoom);
+        }
 
     }
 

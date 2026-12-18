@@ -33,7 +33,7 @@ public:
     void SetIP ( const char *newip );
 	void CheckIP ();
 
-    virtual void Draw ( int xOffset = 0, int yOffset = 0, float zoom = 1.0 );
+    virtual void Draw ( const MapRectangle &map = MapRectangle(0, 0, 0, 0), float scrollX = 0, float scrollY = 0, float zoom = 1 );
     virtual MapRectangle GetExtent() const;
     const char *GetIP() const;
 
@@ -61,7 +61,7 @@ public:
     virtual MapRectangle GetExtent() const;
     bool Overlaps(WorldMapInterfaceObject *label) const;
     
-    virtual void Draw( int xOffset = 0, int yOffset = 0, float zoom = 1.0  );
+    virtual void Draw( const MapRectangle &map = MapRectangle(0, 0, 0, 0), float scrollX = 0, float scrollY = 0, float zoom = 1  );
     const char *GetCaption() const;
     
 protected:

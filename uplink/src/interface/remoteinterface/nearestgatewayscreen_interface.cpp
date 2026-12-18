@@ -23,6 +23,7 @@
 #include "world/computer/computerscreen/genericscreen.h"
 
 #include "interface/interface.h"
+#include "interface/localinterface/worldmap/rectangle.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/nearestgatewayscreen_interface.h"
 
@@ -154,10 +155,11 @@ void NearestGatewayScreenInterface::Create ( ComputerScreen *newcs )
 		int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
 	    int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
 
-		int x1 = 23;
-		int y1 = 50;
-		int fullsizeX = screenw - x1 * 2;
-		int fullsizeY = (int) ( 316.0 * ( fullsizeX / 595.0 ) );
+		const MapRectangle map = FitWorldMap(screenw, screenh);
+        int x1 = map.x1;
+        int y1 = map.y1;
+        int fullsizeX = map.width;
+        int fullsizeY = map.height;
 
 		// Create the large map graphic
 
@@ -198,7 +200,7 @@ void NearestGatewayScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Create some helpfull text
 
-		EclRegisterButton ( 50, y1 + fullsizeY + 20, 400, 70, " ", " ", "nearestgateway_helptext" );
+		EclRegisterButton ( x1, y1 + fullsizeY + 20, 400, 70, " ", " ", "nearestgateway_helptext" );
 		EclRegisterButtonCallbacks ( "nearestgateway_helptext", textbutton_draw, NULL, NULL, NULL );
 		EclRegisterCaptionChange ( "nearestgateway_helptext", "Uplink Corporation has offices all around the world.\n"
 															  "Please select a nearby location for your Gateway.\n"
