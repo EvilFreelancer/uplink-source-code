@@ -204,6 +204,8 @@ void Options::CreateDefaultOptions ()
 
 	// Graphics
 
+    if (!GetOption("graphics_uiscale")) SetOptionValue("graphics_uiscale", 0, "Interface scale in percent, 0 for automatic", false, false);
+
 	if ( !GetOption ( "graphics_screenwidth" ) )		SetOptionValue ( "graphics_screenwidth", 0, "Sets the width of the screen", false, false );
 	if ( !GetOption ( "graphics_screenheight" ) )		SetOptionValue ( "graphics_screenheight", 0, "Sets the height of the screen", false, false );
     if ( !GetOption ( "graphics_screendepth" ) )        SetOptionValue ( "graphics_screendepth", -1, "Sets the colour depth. -1 Means use desktop colour depth.", false, false );

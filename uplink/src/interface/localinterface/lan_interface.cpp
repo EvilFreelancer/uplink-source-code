@@ -105,8 +105,7 @@ void LanInterface::TitleClick ( Button *button )
 void LanInterface::LanBackgroundDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
     clear_draw ( button->x, button->y, button->width, button->height );
@@ -504,8 +503,7 @@ void LanInterface::LanSystemDraw ( Button *button, bool highlighted, bool clicke
 
     Button *background = EclGetButton ( "lan_background" );
     UplinkAssert (background);
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( background->x, screenheight - (background->y + background->height), background->width - 2, background->height );	
+	GciClipRect(background->x, background->y, background->width - 2, background->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 

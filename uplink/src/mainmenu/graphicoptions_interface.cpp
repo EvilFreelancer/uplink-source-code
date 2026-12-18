@@ -10,6 +10,7 @@
 #include "soundgarden.h"
 #include "redshirt.h"
 #include "gucci.h"
+#include "ui_scale.h"
 
 #include "app/app.h"
 #include "app/globals.h"
@@ -34,6 +35,7 @@ int GraphicOptionsInterface::newRefresh = 0;
 bool GraphicOptionsInterface::screenSettingsChanged = false;
 
 static const int modesPerPage = 15;
+static int newUiScale = 0;
 
 void GraphicOptionsInterface::ShowResolutions(int page)
 {
@@ -154,6 +156,7 @@ void GraphicOptionsInterface::ApplyClick ( Button *button )
         app->GetOptions ()->RequestShutdownChange ( "graphics_screenheight", newScreenHeight );
         app->GetOptions ()->RequestShutdownChange ( "graphics_screendepth", newColourDepth );
         app->GetOptions ()->RequestShutdownChange ( "graphics_screenrefresh", newRefresh );
+        app->GetOptions()->RequestShutdownChange("graphics_uiscale", newUiScale);
         shutdownRequired = true;
 
     }
@@ -320,6 +323,10 @@ void GraphicOptionsInterface::ScreenOptionDraw ( Button *button, bool highlighte
     }
 
 
+    else if (type == 4 && valueA == newUiScale) {
+        currentValue = true;
+    }
+
     if ( highlighted || clicked || currentValue ) {
 
 	    glBegin ( GL_QUADS );		
@@ -392,6 +399,9 @@ void GraphicOptionsInterface::ScreenOptionClick ( Button *button )
 
         newRefresh = valueA;
 
+    }
+    else if (type == 4) {
+        newUiScale = valueA;
     }
 
     screenSettingsChanged = true;
@@ -545,6 +555,19 @@ void GraphicOptionsInterface::Create ()
         EclRegisterButtonCallbacks ( "graphic 3 100 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
 
 
+        RegisterButton(170, startY + 110, 100, 15, "UI SCALE", "Interface size after restart", "graphic_scale_title");
+        int scaleY = startY + 140;
+        for (int percent : GciScaleOptions) {
+            char name[48], caption[16] = "Auto";
+            UplinkSnprintf(name, sizeof(name), "graphic 4 %d 0", percent);
+            if (percent) {
+                UplinkSnprintf(caption, sizeof(caption), "%d%%", percent);
+            }
+            RegisterButton(170, scaleY, 100, 15, caption, "Scale the interface after restart", name);
+            EclRegisterButtonCallbacks(name, ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight);
+            scaleY += 20;
+        }
+        newUiScale = app->GetOptions()->GetOptionValue("graphics_uiscale");
         GciWindowSize(&newScreenWidth, &newScreenHeight);
         newColourDepth = app->GetOptions ()->GetOptionValue ("graphics_screendepth");
         newRefresh = app->GetOptions ()->GetOptionValue ("graphics_screenrefresh" );

@@ -36,8 +36,7 @@ void ObituaryInterface::MediumTextDraw ( Button *button, bool highlighted, bool 
 
 	UplinkAssert (button);
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	clear_draw ( button->x, button->y, button->width, button->height );
@@ -58,8 +57,7 @@ void ObituaryInterface::LargeTextDraw  ( Button *button, bool highlighted, bool 
 
 	UplinkAssert (button);
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	clear_draw ( button->x, button->y, button->width, button->height );

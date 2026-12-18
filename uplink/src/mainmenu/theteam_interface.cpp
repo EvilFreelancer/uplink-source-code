@@ -121,7 +121,7 @@ TheTeamInterface::~TheTeamInterface()
 void TheTeamInterface::NameDraw ( Button *button, bool highlighted, bool clicked )
 {
     
-    glScissor ( button->x, 480 - (button->y + button->height), button->width, button->height );    
+    GciClipRect(button->x, button->y, button->width, button->height);
     glEnable ( GL_SCISSOR_TEST );
 
 	clear_draw ( button->x, button->y, button->width, button->height );
@@ -142,7 +142,7 @@ void TheTeamInterface::NameDraw ( Button *button, bool highlighted, bool clicked
 void TheTeamInterface::TextDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-    glScissor ( button->x, 480 - (button->y + button->height), button->width, button->height );    
+    GciClipRect(button->x, button->y, button->width, button->height);
     glEnable ( GL_SCISSOR_TEST );
 
 	clear_draw ( button->x, button->y, button->width, button->height );

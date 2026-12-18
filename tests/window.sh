@@ -45,12 +45,27 @@ run() {
     grep -q 'Creating main menu' "$HOME/.uplink/debug.log"
 }
 run 2560x1080 "$1" -game_firsttime
+grep -q 'UI layout: 1707x720 fullscreen' "$HOME/.uplink/debug.log"
 run 1366x768 "$1" -graphics_fullscreen '!graphics_screenwidth' 1366 '!graphics_screenheight' 768
 run 1366x768 "$1"
 run 1024x768 "$1" +graphics_fullscreen +graphics_safemode
+grep -q 'UI layout: 1024x768 windowed' "$HOME/.uplink/debug.log"
 run 2560x1080 "$1" -graphics_safemode +graphics_fullscreen '!graphics_screenwidth' 9999 '!graphics_screenheight' 9999
 run 1600x1000 env LD_PRELOAD="$2" "$1" -graphics_fullscreen '!graphics_screenwidth' 800 '!graphics_screenheight' 500
 run 800x500 "$1"
 # Before a clean shutdown, the startup copy is all that would survive a crash.
 cp "$HOME/startup-options" "$HOME/.uplink/options"
 run 800x500 "$1"
+run 1920x1080 "$1" '!graphics_screenwidth' 1920 '!graphics_screenheight' 1080
+grep -q 'UI layout: 1280x720 windowed' "$HOME/.uplink/debug.log"
+# Check rendered glyphs, not just layout size. This crop excludes the New User icon.
+label_width() {
+    convert "$bmp" -crop 205x56+1590+606 +repage -trim -format '%w' info:
+}
+auto_width=$(label_width)
+run 1920x1080 "$1" '!graphics_uiscale' 200
+run 1920x1080 "$1"
+grep -q 'UI layout: 960x540 windowed' "$HOME/.uplink/debug.log"
+large_width=$(label_width)
+echo "Full HD label widths at 150% and 200%: $auto_width, $large_width"
+test "$auto_width" -gt 65 && test "$large_width" -gt "$auto_width"

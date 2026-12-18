@@ -605,8 +605,7 @@ void ScriptLibrary::Script31 ()
 void ScriptLibrary::DrawConnection ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	glColor4f ( 0.3f, 0.5f, 1.0f, 1.0f );

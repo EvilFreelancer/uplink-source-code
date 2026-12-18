@@ -8,6 +8,7 @@
 #endif
 
 #include <list>
+#include <string>
 #include <iostream>
 
 #ifndef SDL_MAIN_HANDLED
@@ -33,6 +34,24 @@ using namespace std;
 static SDL_Window *screen = NULL;
 static SDL_GLContext glContext = NULL;
 static int windowW, windowH, drawableW, drawableH;
+GciUiScale gciUi(640, 480, 100);
+
+void GciSetUiScale(int percent, int &width, int &height)
+{
+  gciUi = GciUiScale(drawableW, drawableH, percent);
+  width = gciUi.width;
+  height = gciUi.height;
+}
+
+void GciClipRect(int x, int y, int width, int height)
+{
+  // Convert the shared edges, then flip from top-left UI to bottom-left OpenGL.
+  int left = SDL_roundf(x * gciUi.x);
+  int right = SDL_roundf((x + width) * gciUi.x);
+  int top = SDL_roundf(y * gciUi.y);
+  int bottom = SDL_roundf((y + height) * gciUi.y);
+  glScissor(left, drawableH - bottom, right - left, bottom - top);
+}
 
 void GciWindowSize(int *width, int *height)
 {
@@ -40,10 +59,10 @@ void GciWindowSize(int *width, int *height)
   *height = windowH;
 }
 
-static void toPixels(int &x, int &y)
+static void toUi(int &x, int &y)
 {
-  x = GciPixel(x, windowW, drawableW);
-  y = GciPixel(y, windowH, drawableH);
+  x = GciPixel(x, windowW, gciUi.width);
+  y = GciPixel(y, windowH, gciUi.height);
 }
 
 static unsigned _GciGetAccurateTime ();
@@ -196,9 +215,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int &screenWidth
     screen = NULL;
     return GciVideoError("the game requires a drawable of at least 640x480");
   }
-  // Raster fonts and scissor rectangles use physical pixels, not SDL window units.
-  screenWidth = drawableW;
-  screenHeight = drawableH;
+  GciSetUiScale(100, screenWidth, screenHeight);
   glViewport(0, 0, drawableW, drawableH);
   SDL_StartTextInput();
   return NULL;
@@ -265,8 +282,21 @@ bool GciLayerDamaged()
   return displayDamaged;
 }
 
+static std::string screenshotPath;
+static void saveBackBuffer(const char *file);
+
+void GciSaveScreenshot(const char *file)
+{
+  if (screen && glContext && file) screenshotPath = file;
+}
+
 void GciSwapBuffers()
 {
+  // The contents of the back buffer are undefined after swapping.
+  if (!screenshotPath.empty()) {
+    saveBackBuffer(screenshotPath.c_str());
+    screenshotPath.clear();
+  }
   SDL_GL_SwapWindow(screen);
   displayDamaged = false;
 }
@@ -348,7 +378,7 @@ void GciMainLoop()
       case SDL_KEYDOWN: {
         int x, y;
         SDL_GetMouseState(&x, &y);
-        toPixels(x, y);
+        toUi(x, y);
         SDL_Keycode key = event.key.keysym.sym;
         unsigned char control = 0;
         if (key == SDLK_RETURN || key == SDLK_KP_ENTER) control = 13;
@@ -370,7 +400,7 @@ void GciMainLoop()
       case SDL_TEXTINPUT: {
         int x, y;
         SDL_GetMouseState(&x, &y);
-        toPixels(x, y);
+        toUi(x, y);
         const unsigned char *p = reinterpret_cast<const unsigned char *>(event.text.text);
         while (*p) {
           unsigned char key = GciLatin1(p);
@@ -380,7 +410,7 @@ void GciMainLoop()
       }
       case SDL_MOUSEMOTION: {
         int x = event.motion.x, y = event.motion.y;
-        toPixels(x, y);
+        toUi(x, y);
         if (gciMotionHandlerP) (*gciMotionHandlerP)(x, y);
         if (gciPassiveMotionHandlerP) (*gciPassiveMotionHandlerP)(x, y);
         break;
@@ -388,7 +418,7 @@ void GciMainLoop()
       case SDL_MOUSEBUTTONDOWN:
       case SDL_MOUSEBUTTONUP: {
         int x = event.button.x, y = event.button.y;
-        toPixels(x, y);
+        toUi(x, y);
         if (gciMouseHandlerP)
           (*gciMouseHandlerP)(sdlButtonToGucci(event.button.button), sdlMouseEventToGucci(event.button.type), x, y);
         break;
@@ -427,6 +457,7 @@ void GciMainLoop()
 void GciRestoreScreenSize()
 {
   if ( _GciIsInitGraphicsLibrary && SDL_WasInit(SDL_INIT_VIDEO) ) {
+    screenshotPath.clear();
     SDL_StopTextInput();
     if (glContext) SDL_GL_DeleteContext(glContext);
     glContext = NULL;
@@ -600,7 +631,7 @@ void GciDeleteScreenModeArrayData(GciScreenModeList *modes) {
 	modes->Empty();
 }
 
-void GciSaveScreenshot( const char * file ) {
+static void saveBackBuffer(const char *file) {
 
 	SDL_Surface *temp;
 	unsigned char *pixels;
@@ -637,7 +668,8 @@ void GciSaveScreenshot( const char * file ) {
 		memcpy(((char *) temp->pixels) + temp->pitch * i, pixels + 3*w * (h-i-1), w*3);
 	free(pixels);
 
-	SDL_SaveBMP(temp, file);
+	if (SDL_SaveBMP(temp, file) != 0)
+		fprintf(stderr, "Could not save screenshot: %s\n", SDL_GetError());
 	SDL_FreeSurface(temp);
 	return;
 }

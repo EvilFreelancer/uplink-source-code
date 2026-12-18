@@ -48,7 +48,15 @@ First launch uses the desktop resolution. Existing profiles keep their saved mod
 ./uplink +graphics_fullscreen '!graphics_screenwidth' 0 '!graphics_screenheight' 0 -graphics_safemode
 ```
 
-The game saves command-line changes. `+graphics_safemode` opens a smaller window for recovery. F9 saves `screenshot.bmp` in the profile directory. F12 saves the running game and exits. The map fits the available width and height without stretching. Original menus still use pixel-sized controls and bitmap fonts, not a resizable or DPI-scaled UI.
+Choose **Options > Graphics > UI SCALE**, click **Apply Changes** and restart. Auto uses the drawable height: 150% at 1080p, 200% at 1440p and 300% at 2160p. Manual choices are 100, 125, 150, 175, 200, 250 and 300 percent. The game limits the scale to keep at least 640x480 layout units visible. Scaling does not change the display mode. At 150% on Full HD the layout is 1280x720, with fonts rendered at the native display resolution.
+
+```sh
+./uplink '!graphics_uiscale' 200  # Larger controls and text
+./uplink '!graphics_uiscale' 100  # Original size
+./uplink '!graphics_uiscale' 0    # Auto
+```
+
+The game saves command-line changes. `+graphics_safemode` opens a smaller window at 100% for recovery. F9 saves `screenshot.bmp` at the drawable resolution in the profile directory. F12 saves the running game and exits. The map fits the available width and height without stretching.
 
 ## Tests
 

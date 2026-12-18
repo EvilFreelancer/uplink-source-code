@@ -111,8 +111,7 @@ void NewsScreenInterface::DrawNewsButton ( Button *button, bool highlighted, boo
 
 	if ( news ) {
 
-		int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-		glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+		GciClipRect(button->x, button->y, button->width, button->height);
 		glEnable ( GL_SCISSOR_TEST );
 
 		if ( index == currentselect ) {
@@ -198,8 +197,7 @@ void NewsScreenInterface::DrawDetails ( Button *button, bool highlighted, bool c
 
 	UplinkAssert (button);
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	// Get the offset

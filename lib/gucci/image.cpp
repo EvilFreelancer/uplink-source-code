@@ -17,6 +17,7 @@
 #include "tiffio.h"
 
 #include "image.h"
+#include "gucci_internal.h"
 
 #include "mmgr.h"
 
@@ -314,6 +315,7 @@ void Image::Draw ( int x, int y )
 		glPushAttrib ( GL_ALL_ATTRIB_BITS );
 		glDisable ( GL_BLEND );
 
+		glPixelZoom(gciUi.x, gciUi.y);
 		glRasterPos2i ( x, y + height );
 		glDrawPixels ( width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels );
 
@@ -353,6 +355,7 @@ void Image::DrawBlend ( int x, int y )
 		glBlendFunc ( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
 		glEnable ( GL_BLEND );
 
+		glPixelZoom(gciUi.x, gciUi.y);
 		glRasterPos2i ( x, y + height );
 		glDrawPixels ( width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels );
 

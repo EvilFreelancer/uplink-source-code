@@ -531,8 +531,7 @@ void WorldMapInterface::DrawWorldMapLarge ( Button *button, bool highlighted, bo
     //
     // Clipping
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
     //
@@ -691,12 +690,7 @@ void WorldMapInterface::DrawLocation ( Button *button, bool highlighted, bool cl
         Button *largemap = EclGetButton ( "worldmap_largemap" );
         UplinkAssert (largemap);
 
-        int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-		int scissorX = largemap->x;
-		int scissorY = screenheight - (largemap->y + largemap->height);
-		int scissorW = largemap->width;
-		int scissorH = largemap->height;
-        glScissor ( scissorX, scissorY, scissorW, scissorH );    
+        GciClipRect(largemap->x, largemap->y, largemap->width, largemap->height);
         glEnable ( GL_SCISSOR_TEST );
 
 		// Draw a box behind the text

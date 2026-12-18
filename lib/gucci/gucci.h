@@ -26,6 +26,8 @@
 
 bool GciDesktopSize ( int *width, int *height );
 void GciWindowSize ( int *width, int *height );
+void GciSetUiScale(int percent, int &width, int &height);
+void GciClipRect(int x, int y, int width, int height);
 void GciStoreScreenSize ();
 bool GciSetScreenSize ( int width, int height, 
                         int bpp = -1, int refresh = -1 );			// Returns true (success) or false (failure)

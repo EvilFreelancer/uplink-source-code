@@ -162,7 +162,7 @@ int GciTextWidth ( char *text, int STYLE )
 #ifdef USE_FTGL
     float llx, lly, llz, urx, ury, urz;
     fonts[STYLE]->BBox( FontText(text).c_str(), llx, lly, llz, urx, ury, urz );
-    return (int)(fabs(llx - urx) + 0.5);
+    return (int)(fabs(llx - urx) / gciUi.x + 0.5);
 #endif
   }
     else 
@@ -193,7 +193,7 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
         
         FTGLBitmapFont *font = new FTGLBitmapFont(filename);
         //FTGLPixmapFont *font = new FTGLPixmapFont(filename);
-        if (font->Error() != 0 || !font->FaceSize(pointSize, 96)) {
+        if (font->Error() != 0 || !font->FaceSize(static_cast<unsigned>(pointSize * gciUi.y + 0.5f), 96)) {
             delete font;
             return false;
         }

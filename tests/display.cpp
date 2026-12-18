@@ -1,9 +1,25 @@
 #include "interface/localinterface/worldmap/rectangle.h"
 #include "../lib/gucci/input.h"
+#include "../lib/gucci/ui_scale.h"
 #include <cstdio>
 
 int main()
 {
+    const int scales[][5] = {
+        // Drawable width and height, requested percentage, expected layout.
+        {1920,1080,0,1280,720}, {2560,1440,0,1280,720}, {3840,2160,0,1280,720},
+        {1920,1080,100,1920,1080}, {1920,1080,200,960,540}, {1920,1080,300,960,540},
+        {1366,768,125,1093,614}, {640,480,200,640,480}, {1280,720,0,1280,720}
+    };
+    for (const auto &s : scales) {
+        GciUiScale ui(s[0], s[1], s[2]);
+        if (ui.width != s[3] || ui.height != s[4] ||
+            GciPixel(s[0] - 1, s[0], ui.width) != ui.width - 1 ||
+            GciPixel(s[1] - 1, s[1], ui.height) != ui.height - 1) {
+            std::fprintf(stderr, "Invalid layout at %dx%d scale %d\n", s[0], s[1], s[2]);
+            return 7;
+        }
+    }
     const int resolutions[][2] = {
         {640,480}, {800,600}, {1024,768}, {1280,720}, {1366,768},
         {1920,1080}, {2560,1080}, {3440,1440}, {3840,2160}, {5120,1440}

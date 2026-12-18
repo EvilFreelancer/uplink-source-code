@@ -118,10 +118,14 @@ void opengl_initialise (int argc, char **argv)
 		UplinkAbort ( errorMessageInit );
 	}
 
+    int scale = app->GetOptions()->GetOptionValue("graphics_uiscale");
+    if (app->GetOptions()->IsOptionEqualTo("graphics_safemode", 1)) scale = 100;
+    if (debugging) printf("Drawable: %dx%d\n", screenWidth, screenHeight);
+    GciSetUiScale(scale, screenWidth, screenHeight);
     app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", screenWidth );
     app->GetOptions ()->SetOptionValue ( "graphics_screenheight", screenHeight );
     SetWindowScaleFactor ( screenWidth / 640.0f, screenHeight / 480.0f );
-    if ( debugging ) printf ( "Display: %dx%d %s\n", screenWidth, screenHeight,
+    if ( debugging ) printf ( "UI layout: %dx%d %s\n", screenWidth, screenHeight,
                               runFullScreen ? "fullscreen" : "windowed" );
 
 	if ( debugging ) printf ( "Initialising OpenGL...\n" );

@@ -67,8 +67,7 @@ void ClientStatusInterface::BackgroundDraw ( Button *button, bool highlighted, b
 void ClientStatusInterface::GatewayPanelDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 
@@ -98,8 +97,7 @@ void ClientStatusInterface::GatewayPanelDraw ( Button *button, bool highlighted,
 void ClientStatusInterface::PersonalPanelDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 
@@ -129,8 +127,7 @@ void ClientStatusInterface::PersonalPanelDraw ( Button *button, bool highlighted
 void ClientStatusInterface::WorldPanelDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 

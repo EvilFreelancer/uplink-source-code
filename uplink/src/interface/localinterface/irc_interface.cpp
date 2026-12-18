@@ -67,7 +67,7 @@ void IRCInterface::MainTextDraw ( Button *button, bool highlighted, bool clicked
     // Clipping
 
 	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenh - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	clear_draw( button->x, button->y, button->width, button->height );
@@ -190,8 +190,7 @@ void IRCInterface::BackBlackoutDraw ( Button *button, bool highlighted, bool cli
 void IRCInterface::UserListDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
     LocalInterfaceScreen::BackgroundDraw( button, highlighted, clicked );

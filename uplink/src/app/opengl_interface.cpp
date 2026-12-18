@@ -145,8 +145,7 @@ void button_draw ( Button *button, bool highlighted, bool clicked )
 
 #else
 	
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
- 	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
  	glEnable ( GL_SCISSOR_TEST );
 
 	// Draw the button
@@ -190,8 +189,7 @@ void button_draw ( Button *button, bool highlighted, bool clicked )
 void imagebutton_draw ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	UplinkAssert (button);
@@ -214,8 +212,7 @@ void imagebutton_draw ( Button *button, bool highlighted, bool clicked )
 void imagebutton_draw ( Button *button, bool highlighted, bool clicked, Image *standard_i_ref, Image *highlighted_i_ref, Image *clicked_i_ref )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	UplinkAssert (button);
@@ -237,8 +234,7 @@ void imagebutton_draw ( Button *button, bool highlighted, bool clicked, Image *s
 void imagebutton_draw_blend ( Button *button, bool highlighted, bool clicked )
 {
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	UplinkAssert (button);
@@ -298,8 +294,7 @@ void imagebutton_drawtextured ( Button *button, bool highlighted, bool clicked )
 
 	// ============================================================
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 	glBlendFunc ( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
 	UplinkAssert (button);
@@ -341,8 +336,7 @@ void imagebutton_drawtextured ( Button *button, bool highlighted, bool clicked )
 
 	glPushAttrib ( GL_ALL_ATTRIB_BITS );
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
@@ -520,8 +514,7 @@ void text_draw ( Button *button, bool highlighted, bool clicked )
 
 	UplinkAssert (button);
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	SetColour ( "DefaultText" );    
@@ -591,8 +584,7 @@ void textbutton_draw  ( Button *button, bool highlighted, bool clicked )
 
 	UplinkAssert (button);
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	// Black out the background
@@ -666,8 +658,7 @@ void textbox_draw ( Button *button, bool highlighted, bool clicked )
 
 	UplinkAssert (  button );
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	// Draw the background
@@ -1187,8 +1178,7 @@ void draw_stextbox ( Button *button, bool highlighted, bool clicked )
 
 	UplinkAssert (button);
 
-	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
+	GciClipRect(button->x, button->y, button->width, button->height);
 	glEnable ( GL_SCISSOR_TEST );
 
 	// Get the offset
