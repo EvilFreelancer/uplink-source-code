@@ -362,7 +362,11 @@ void App::SaveGame ( char *username )
 	MakeDirectory ( userpath );
 
 	char filename [256];
-	//UplinkSnprintf ( filename, sizeof ( filename ), "%s%s.usr", userpath, username );
+	// Redshirt appends ".e" in a 256-byte path buffer.
+	if ( strlen ( userpath ) + strlen ( username ) + sizeof ( ".tmp.e" ) > sizeof ( filename ) ) {
+		printf ( "App::SaveGame, Profile path too long\n" );
+		return;
+	}
 	UplinkSnprintf ( filename, sizeof ( filename ), "%s%s.tmp", userpath, username );
 	char filenamereal [256];
 	UplinkSnprintf ( filenamereal, sizeof ( filenamereal ), "%s%s.usr", userpath, username );
@@ -371,36 +375,43 @@ void App::SaveGame ( char *username )
 
 	FILE *file = fopen ( filename, "wb" );
 
-	if ( file ) {
+	if ( !file ) {
+		printf ( "failed to open temporary profile\n" );
+		return;
+	}
 
-	
-		UplinkAssert ( file );
-
-		game->Save ( file );
-		fclose ( file );
-
+	game->Save ( file );
+	bool written = !ferror ( file );
+	if ( fclose ( file ) != 0 ) written = false;
 #ifndef TESTGAME
-		RsEncryptFile ( filename );
+	written = written && RsEncryptFile ( filename ) && RsFileEncrypted ( filename );
 #endif
-
-		printf ( "success. Moving profile to %s...", filenamereal );
-
-		if ( !CopyFilePlain ( filename, filenamereal ) ) {
-			printf ( "failed\n" );
-			printf ( "App::SaveGame, Failed to copy user profile from %s to %s\n", filename, filenamereal );
-		}
-		else {
-			printf ( "success\n" );
-			CopyGame ( username, filenamereal );
-		}
-
+	if ( !written ) {
+		printf ( "failed. Did not replace %s\n", filenamereal );
+		remove ( filename );
+		return;
 	}
-	else {
 
-		printf ( "failed\n" );
-		printf ( "App::SaveGame, Failed to save user profile\n" );
-	
+	// Never open the last working profile for truncation. Both files are in the same directory.
+	printf ( "success. Moving profile to %s...", filenamereal );
+#ifdef WIN32
+	bool moved = MoveFileExA ( filename, filenamereal, MOVEFILE_REPLACE_EXISTING ) != 0;
+#else
+	bool moved = rename ( filename, filenamereal ) == 0;
+#endif
+	if ( !moved ) {
+		printf ( "failed. Saved temporary profile at %s\n", filename );
+		return;
 	}
+	printf ( "success\n" );
+
+	// LoadGame also looks for an encrypted .tmp copy if the main profile is damaged.
+	bool backup = CopyFilePlain ( filenamereal, filename );
+#ifndef TESTGAME
+	backup = backup && RsFileEncrypted ( filename );
+#endif
+	if ( !backup ) printf ( "App::SaveGame, Failed to back up %s\n", filenamereal );
+	CopyGame ( username, filenamereal );
 
 }
 
