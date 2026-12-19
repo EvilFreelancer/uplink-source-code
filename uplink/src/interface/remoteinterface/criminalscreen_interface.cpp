@@ -270,10 +270,10 @@ void CriminalScreenInterface::Create ( ComputerScreen *newcs )
 
 		if ( game->GetInterface ()->GetRemoteInterface ()->security_level <= 2 ) {
 
-			EclRegisterButton ( 180, 354, 180, 16, "", "Enter new convictions here", "criminal_newconvictiontext" );
+			EclRegisterButton ( 180, 354, 158, 16, "", "Enter new convictions here", "criminal_newconvictiontext" );
 			EclRegisterButtonCallbacks ( "criminal_newconvictiontext", HistoryDraw, NULL, NULL, button_highlight );
 
-			EclRegisterButton ( 360, 355, 30, 15, "Add", "Click to add this conviction", "criminal_newconvictionadd" );
+			EclRegisterButton ( 338, 355, 52, 15, "Add", "Click to add this conviction", "criminal_newconvictionadd" );
 			EclRegisterButtonCallback ( "criminal_newconvictionadd", AddConvictionClick );
 
 			// Control buttons

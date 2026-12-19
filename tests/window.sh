@@ -22,6 +22,11 @@ run() {
     "$@" &
     pid=$!
     timeout 10 xdotool search --sync --onlyvisible --pid "$pid" --name '^uplink$' windowfocus
+    if [ "${toggle_language:-no}" = yes ]; then
+        # Click in window coordinates, not desktop coordinates (the window may be centred).
+        window=$(xdotool search --onlyvisible --pid "$pid" --name '^uplink$' | head -1)
+        xdotool mousemove --window "$window" 1780 45 sleep .15 click 1 sleep .25
+    fi
     # SDL queues the key until the main loop starts. The log may still be buffered.
     xdotool key F9
     for n in $(seq 1 50); do
@@ -48,6 +53,7 @@ run 2560x1080 "$1" -game_firsttime
 grep -q 'UI layout: 1707x720 fullscreen' "$HOME/.uplink/debug.log"
 run 1366x768 "$1" -graphics_fullscreen '!graphics_screenwidth' 1366 '!graphics_screenheight' 768
 run 1366x768 "$1"
+grep -q 'UI layout: 1366x768 windowed' "$HOME/.uplink/debug.log"
 run 1024x768 "$1" +graphics_fullscreen +graphics_safemode
 grep -q 'UI layout: 1024x768 windowed' "$HOME/.uplink/debug.log"
 run 2560x1080 "$1" -graphics_safemode +graphics_fullscreen '!graphics_screenwidth' 9999 '!graphics_screenheight' 9999
@@ -67,5 +73,19 @@ run 1920x1080 "$1" '!graphics_uiscale' 200
 run 1920x1080 "$1"
 grep -q 'UI layout: 960x540 windowed' "$HOME/.uplink/debug.log"
 large_width=$(label_width)
+run 1024x768 "$1" +graphics_safemode
+grep -q 'UI layout: 1024x768 windowed' "$HOME/.uplink/debug.log"
+run 1920x1080 "$1" -graphics_safemode '!graphics_screenwidth' 1920 '!graphics_screenheight' 1080
+grep -q 'UI layout: 960x540 windowed' "$HOME/.uplink/debug.log"
 echo "Full HD label widths at 150% and 200%: $auto_width, $large_width"
 test "$auto_width" -gt 65 && test "$large_width" -gt "$auto_width"
+run 1920x1080 "$1" '!graphics_uiscale' 0
+run 1920x1080 "$1"
+grep -q 'UI layout: 1280x720 windowed' "$HOME/.uplink/debug.log"
+# Compare the login label after toggling the language and reopening the same profile.
+russian_width=$(label_width)
+toggle_language=yes run 1920x1080 "$1"
+english_width=$(label_width)
+test "$english_width" -gt 40 && test "$english_width" -ne "$russian_width"
+run 1920x1080 "$1"
+test "$(label_width)" -eq "$english_width"

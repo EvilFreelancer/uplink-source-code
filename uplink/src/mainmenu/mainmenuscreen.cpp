@@ -3,8 +3,11 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "eclipse.h"
+#include "gucci.h"
 
 #include "app/app.h"
+#include "app/localization.h"
+#include "app/miscutils.h"
 #include "app/opengl_interface.h"
 #include "app/serialise.h"
 #include "eclipse.h"
@@ -29,6 +32,30 @@ MainMenuScreen::~MainMenuScreen()
 	DeleteDArrayData( this->interface_buttons );
 	delete this->interface_buttons;
 	this->interface_buttons = NULL;
+}
+
+void MainMenuScreen::LanguageDraw ( Button *button, bool highlighted, bool clicked )
+{
+    button_draw(button, highlighted, clicked);
+    const char *label = Localization::IsRussian() ? "English" : "Русский";
+    GciDrawLiteral(button->x + (button->width - GciLiteralWidth(label, HELVETICA_12)) / 2,
+                   button->y + button->height / 2 + 4, label, HELVETICA_12);
+}
+
+void MainMenuScreen::LanguageClick ( Button *button )
+{
+    bool russian = !Localization::IsRussian ();
+    app->GetOptions ()->SetOptionValue ( "game_russian", russian ? 1 : 0 );
+    Localization::SetRussian ( russian );
+    EclDirtyRectangle ( 0, 0, app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ),
+                        app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) );
+}
+
+void MainMenuScreen::RegisterLanguageButton ( int x, int y )
+{
+    if (!Localization::RussianAvailable()) return;
+    RegisterButton ( x, y, 100, 26, "", "Change language", "language_switch" );
+    EclRegisterButtonCallbacks ( "language_switch", LanguageDraw, LanguageClick, button_click, button_highlight );
 }
 
 void MainMenuScreen::Create ()

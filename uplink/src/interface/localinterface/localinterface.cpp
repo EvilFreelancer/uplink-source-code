@@ -75,7 +75,7 @@ void LocalInterface::Reset ()
 
 void LocalInterface::Create ()
 {
-
+	if (EclGetButton("language_switch")) EclRemoveButton("language_switch");
 	GetHUD ()->Create ();
 	RunScreen ( currentscreencode, screenindex );
 

@@ -5,6 +5,8 @@
 #ifndef _INCLUDED_IMAGE_H
 #define _INCLUDED_IMAGE_H
 
+#include <string>
+
 /*
 #ifdef _DEBUG
 #include "slasher.h"
@@ -24,6 +26,7 @@ protected:
 	void SetAlphaBorderRec ( int x, int y, unsigned char a, unsigned char r, unsigned char g, unsigned char b );
 
 public:
+    std::string resource;
 	
 	unsigned char *pixels;	
 

@@ -245,7 +245,7 @@ void Tutorial::MoveTo ( int x, int y, int time_ms )
 		UplinkSnprintf ( next, sizeof ( next ), "tutorial_next %d", pid );
 
 		EclRegisterMovement ( title, x + 1, y + 1, time_ms );
-		EclRegisterMovement ( skip, x + 236, y + 1, time_ms );
+		EclRegisterMovement ( skip, x + 214, y + 1, time_ms );
 		EclRegisterMovement ( close, x + 276, y + 1, time_ms );
 		EclRegisterMovement ( text, x + 1, y + 13, time_ms );
 		EclRegisterMovement ( next, x + 247, y + 47, time_ms );
@@ -284,10 +284,10 @@ void Tutorial::CreateInterface ()
 		UplinkSnprintf ( text, sizeof ( text ), "tutorial_text %d", pid );
 		UplinkSnprintf ( next, sizeof ( next ), "tutorial_next %d", pid );
 
-		EclRegisterButton ( 200, 400, 235, 13, "Tutorial Daemon", "The tutorial software", title );
+		EclRegisterButton ( 200, 400, 213, 13, "Tutorial Daemon", "The tutorial software", title );
 		EclRegisterButtonCallback ( title, TitleClick );
 		
-		EclRegisterButton ( 435, 400, 40, 13, "Skip", "Skip this section of the tutorial", skip );
+		EclRegisterButton ( 413, 400, 62, 13, "Skip", "Skip this section of the tutorial", skip );
 		EclRegisterButtonCallback ( skip, SkipClick );
 
 		EclRegisterButton ( 475, 400, 13, 13, "Close", "Close the tutorial software", close );

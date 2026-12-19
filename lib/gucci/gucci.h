@@ -54,6 +54,10 @@ void GciDrawText ( int x, int y, char *text, int STYLE );					// STYLE can be a 
 int GciTextWidth ( char *text );                           
 int GciTextWidth ( char *text, int STYLE );
 
+// For editable fields and text that has already been translated and wrapped.
+void GciDrawLiteral(int x, int y, const char *text, int style = HELVETICA_10);
+int GciLiteralWidth(const char *text, int style = HELVETICA_10);
+
 bool GciRegisterTrueTypeFont( const char *filename );
 bool GciUnregisterTrueTypeFont( const char *filename );
 

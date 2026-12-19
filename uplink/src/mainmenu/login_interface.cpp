@@ -220,7 +220,10 @@ void LoginInterface::LargeTextBoxDraw ( Button *button, bool highlighted, bool c
 	SetColour ( "TitleText" );
 	int ypos = (button->y + button->height / 2) + 5;
 
-	GciDrawText ( button->x, ypos, button->caption, HELVETICA_18 );
+	int x = button->x;
+    if (strcmp(button->name, "usernames_title") != 0)
+        x += button->width - GciTextWidth(button->caption, HELVETICA_18);
+    GciDrawText(x, ypos, button->caption, HELVETICA_18);
 
 }
 
@@ -361,6 +364,8 @@ void LoginInterface::Create ()
 		int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 		int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
+		RegisterLanguageButton ( screenw - 120, 20 );
+
 		if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) {
 
 			EclRegisterButton ( 20, 20, 110, 20, "COMMS", "Run as a dumb client, showing the communications status", "client_comms" );
@@ -377,14 +382,14 @@ void LoginInterface::Create ()
 
 		EclRegisterButton ( buttonsX, buttonsY, 32, 32, "", "Create a new user's account", "newgame" );		
 		button_assignbitmaps ( "newgame", "mainmenu/newgame.tif", "mainmenu/newgame_h.tif", "mainmenu/newgame_c.tif" );	
-		EclRegisterButton ( buttonsX - 95, buttonsY + 5, 100, 20, "New User", "Create a new user's account", "newgame_text" );
+		EclRegisterButton ( buttonsX - 115, buttonsY + 5, 108, 20, "New User", "Create a new user's account", "newgame_text" );
 		EclRegisterButtonCallbacks ( "newgame_text", LargeTextBoxDraw, NewGameClick, button_click, button_highlight );
 
 		// Retire agent 
 
 		EclRegisterButton ( buttonsX, buttonsY + 40, 32, 32, "", "Remove agents from the roster", "retireagent" );		
 		button_assignbitmaps ( "retireagent", "mainmenu/loadgame.tif", "mainmenu/loadgame_h.tif", "mainmenu/loadgame_c.tif" );
-		EclRegisterButton ( buttonsX - 68, buttonsY + 45, 50, 20, "Retire", "Remove an agent from the roster", "retireagent_text" );
+		EclRegisterButton ( buttonsX - 115, buttonsY + 45, 108, 20, "Retire", "Remove an agent from the roster", "retireagent_text" );
 		EclRegisterButtonCallbacks ( "retireagent_text", LargeTextBoxDraw, RetireAgentClick, button_click, button_highlight );
 
 		// TODO : Look at this alpha stuff - it don't work no more
@@ -405,7 +410,7 @@ void LoginInterface::Create ()
 		button_assignbitmaps ( "options", "mainmenu/options.tif", "mainmenu/options_h.tif", "mainmenu/options_c.tif" );
 		EclRegisterButtonCallbacks ( "options", imagebutton_draw, OptionsClick, button_click, button_highlight ) ;
 
-		EclRegisterButton ( buttonsX - 81, buttonsY + 85, 80, 20, "Options", "Advanced options", "options_text" );
+		EclRegisterButton ( buttonsX - 115, buttonsY + 85, 108, 20, "Options", "Advanced options", "options_text" );
 		EclRegisterButtonCallbacks ( "options_text", LargeTextBoxDraw, OptionsClick, button_click, button_highlight );
 
 		// Exit
@@ -414,7 +419,7 @@ void LoginInterface::Create ()
 		button_assignbitmaps ( "exitgame", "mainmenu/exitgame.tif", "mainmenu/exitgame_h.tif", "mainmenu/exitgame_c.tif" );
 		EclRegisterButtonCallbacks ( "exitgame", imagebutton_draw, ExitGameClick, button_click, button_highlight );
 
-		EclRegisterButton ( buttonsX - 45, buttonsY + 125, 50, 20, "Exit", "Exit Uplink", "exitgame_text" );
+		EclRegisterButton ( buttonsX - 115, buttonsY + 125, 108, 20, "Exit", "Exit Uplink", "exitgame_text" );
 		EclRegisterButtonCallbacks ( "exitgame_text", LargeTextBoxDraw, ExitGameClick, button_click, button_highlight );
 
 		// UserID box

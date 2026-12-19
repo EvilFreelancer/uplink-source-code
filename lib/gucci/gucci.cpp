@@ -9,6 +9,7 @@
 //#define USE_FTGL
 //#define USE_GLTT
 
+#include <algorithm>
 #include <map>
 #include <string>
 
@@ -18,17 +19,19 @@
 
 #ifdef USE_FTGL
 #include <FTGL/ftgl.h>
+#include <SDL.h>
+#include "app/localization.h"
 
 static std::map<int, FTGLBitmapFont *> fonts;
 
-// FTGL expects UTF-8, while the game edits and stores single-byte strings.
-static std::wstring FontText(const char *text)
+static std::map<int, FTGLPixmapFont *> localizedFonts;
+
+static FTFont *DisplayFont(int style, const std::wstring &text)
 {
-    std::wstring result;
-    while (*text) result += static_cast<unsigned char>(*text++);
-    return result;
+    if (localizedFonts[style] && (Localization::IsRussian() || std::any_of(text.begin(), text.end(), [](wchar_t c) { return c >= 0x400 && c <= 0x4ff; })))
+        return localizedFonts[style];
+    return fonts[style];
 }
-//static std::map<int, FTGLPixmapFont *> fonts;
 #endif // USE_FTGL
 
 #ifdef USE_GLTT
@@ -141,10 +144,7 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
         font->output( x, y, text );
 #endif // USE_GLTT
 #ifdef USE_FTGL
-		FTGLBitmapFont *font = fonts[STYLE];
-		//FTGLPixmapFont *font = fonts[STYLE];
-        glRasterPos2i(x, y);
-		font->Render(FontText(text).c_str());
+        GciDrawLiteral(x, y, Localization::Display(text).c_str(), STYLE);
 #endif // USE_FTGL
 
         }
@@ -160,14 +160,32 @@ int GciTextWidth ( char *text, int STYLE )
         return fonts[STYLE]->getWidth(text);
 #endif
 #ifdef USE_FTGL
-    float llx, lly, llz, urx, ury, urz;
-    fonts[STYLE]->BBox( FontText(text).c_str(), llx, lly, llz, urx, ury, urz );
-    return (int)(fabs(llx - urx) / gciUi.x + 0.5);
+    return GciLiteralWidth(Localization::Display(text).c_str(), STYLE);
 #endif
   }
     else 
     return GciFallbackTextWidth( text, STYLE );
 }
+
+#ifdef USE_FTGL
+void GciDrawLiteral(int x, int y, const char *text, int style)
+{
+    if (!text || !*text) return;
+    const std::wstring glyphs = Localization::Glyphs(text);
+    FTFont *font = DisplayFont(fonts[style] ? style : gci_defaultfont, glyphs);
+    if (!font) return;
+    glRasterPos2i(x, y);
+    font->Render(glyphs.c_str());
+}
+
+int GciLiteralWidth(const char *text, int style)
+{
+    if (!text || !*text) return 0;
+    const std::wstring glyphs = Localization::Glyphs(text);
+    FTFont *font = DisplayFont(fonts[style] ? style : gci_defaultfont, glyphs);
+    return font ? int(font->Advance(glyphs.c_str()) / gciUi.x + 0.5f) : 0;
+}
+#endif
 
 bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
 {
@@ -199,7 +217,20 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
         }
 #endif // USE_FTGL
             
+        char *base = SDL_GetBasePath();
+        const std::string path = std::string(base ? base : "") + "NotoSansDisplay-CondensedMedium.ttf";
+        SDL_free(base);
+        FTGLPixmapFont *localized = new FTGLPixmapFont(path.c_str());
+        const unsigned pixels = unsigned((size + (size < 11 ? 2 : 1)) * gciUi.y + 0.5f);
+        if (localized->Error() || !localized->FaceSize(pixels, 72)) {
+            if (Localization::RussianAvailable())
+                fprintf(stderr, "Cannot load interface font %s; using English for this session.\n", path.c_str());
+            Localization::DisableRussian();
+            delete localized;
+            localized = NULL;
+        }
         GciDeleteTrueTypeFont(index);
+        localizedFonts[index] = localized;
         fonts[index] = font;
 
         return true;
@@ -213,6 +244,8 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
 void GciDeleteTrueTypeFont ( int index )
 {
 #ifdef USE_FTGL
+    delete localizedFonts[index];
+    localizedFonts[index] = NULL;
     if (fonts[index]) 
         delete fonts[index];
 #endif
@@ -254,6 +287,7 @@ void GciDeleteAllTrueTypeFonts ()
     faces.Empty ();
 #endif
     fonts.clear ();
+    localizedFonts.clear();
 
 #ifdef USE_GLTT
 	// Added to kill the remaining memory leaks, not needed, could be removed if a updated library come and this function is not in.

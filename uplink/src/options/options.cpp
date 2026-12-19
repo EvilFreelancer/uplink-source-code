@@ -172,6 +172,8 @@ void Options::CreateDefaultOptions ()
 
 	// Game
 
+	if ( !GetOption ( "game_russian" ) ) SetOptionValue ( "game_russian", 1, "Language", true, false );
+
 	if ( !GetOption ( "game_debugstart" ) )				SetOptionValue ( "game_debugstart", 1, "z", true, false );
 
 #ifndef TESTGAME

@@ -1,10 +1,18 @@
 #include "interface/localinterface/worldmap/rectangle.h"
+#include "../lib/eclipse/hit_test.h"
 #include "../lib/gucci/input.h"
 #include "../lib/gucci/ui_scale.h"
 #include <cstdio>
 
 int main()
 {
+    // Corner of the close icon, gap between speed controls, and a shared edge.
+    EclHitTest corner(0, 0), gap(279, 10), edge(475, 404), outside(1, 10);
+    if (!corner.consider(3, 4, 13, 13, true) || corner.direct() ||
+        !gap.consider(263, 3, 15, 15, true) || !gap.consider(280, 3, 15, 15, true) ||
+        gap.direct() || !gap.consider(279, 0, 30, 20, false) || !gap.direct() ||
+        edge.consider(413, 400, 62, 13, false) || !edge.consider(475, 400, 13, 13, true) ||
+        !edge.direct() || outside.consider(6, 4, 13, 13, true)) return 8;
     const int scales[][5] = {
         // Drawable width and height, requested percentage, expected layout.
         {1920,1080,0,1280,720}, {2560,1440,0,1280,720}, {3840,2160,0,1280,720},

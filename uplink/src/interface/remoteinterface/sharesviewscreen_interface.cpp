@@ -308,13 +308,13 @@ void SharesViewScreenInterface::Create ( ComputerScreen *newcs )
 
         if ( game->GetInterface ()->GetRemoteInterface ()->security_level < 10 ) {
 
-		    EclRegisterButton ( 30, 350, 30, 15, "Buy", "Click to buy shares in this company", "sharesviewscreen_buy" );
+		    EclRegisterButton ( 30, 350, 46, 15, "Buy", "Click to buy shares in this company", "sharesviewscreen_buy" );
 		    EclRegisterButtonCallback ( "sharesviewscreen_buy", BuyClick );
 
-		    EclRegisterButton ( 30, 365, 30, 15, "Sell", "Click to sell shares in this company", "sharesviewscreen_sell" );
+		    EclRegisterButton ( 30, 365, 46, 15, "Sell", "Click to sell shares in this company", "sharesviewscreen_sell" );
 		    EclRegisterButtonCallback ( "sharesviewscreen_sell", SellClick );
 
-		    EclRegisterButton ( 70, 350, 150, 30, "", "", "sharesviewscreen_owned" );
+		    EclRegisterButton ( 80, 350, 140, 30, "", "", "sharesviewscreen_owned" );
 		    EclRegisterButtonCallbacks ( "sharesviewscreen_owned", textbutton_draw, NULL, NULL, NULL );
 
 		    EclRegisterButton ( 220, 350, 140, 30, "", "", "sharesviewscreen_profit" );

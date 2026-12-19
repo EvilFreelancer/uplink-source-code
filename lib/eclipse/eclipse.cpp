@@ -13,6 +13,8 @@
 #endif
 
 #include "eclipse.h"
+#include "hit_test.h"
+#include "app/localization.h"
 #include "tosser.h"
 
 
@@ -865,18 +867,20 @@ void EclUpdateSuperHighlights ( char *name )
 
 char *EclGetButtonAtCoord ( int x, int y )
 {
-
-	for ( int i = 0; i < buttons.Size (); ++i ) {
-		if ( buttons.ValidIndex (i) ) {
-			Button *b = buttons [i];
-			if ( x >= b->x && x <= b->x + b->width &&
-				 y >= b->y && y <= b->y + b->height )				 
-				return b->name;
-		}
-	}
-
-	return NULL;
-
+    EclHitTest hit(x, y);
+    char *nearest = NULL;
+    for (int i = 0; i < buttons.Size(); ++i) {
+        if (!buttons.ValidIndex(i)) continue;
+        Button *b = buttons[i];
+        const bool smallIcon = b->image_clicked &&
+            ((b->height == 13 && b->width == 13) ||
+             (b->height == 15 && (b->width == 15 || b->width == 80)));
+        if (hit.consider(b->x, b->y, b->width, b->height, smallIcon)) {
+            nearest = b->name;
+            if (hit.direct()) break;
+        }
+    }
+    return nearest;
 }
 
 char *EclGetHighlightedButton ()
@@ -1356,12 +1360,11 @@ void EclUpdateAllAnimations ()
 
 						// Buttons caption can change
 						size_t showlength = (size_t)( ( (float)EclGetAccurateTime () - anim->starttime ) * anim->dC );
-						char *caption = new char [strlen(anim->targetC)+1];
-						strcpy ( caption, anim->targetC );
-						if ( showlength < strlen(anim->targetC)+1 )
-                                                    caption [showlength] = 0;
-						anim->button->SetCaption ( caption );
-						delete [] caption;
+						// Keep the final English caption for callbacks; reveal whole glyphs while typing.
+                        std::string caption = EclIsButtonEditable(anim->buttonname)
+                            ? std::string(anim->targetC).substr(0, showlength)
+                            : Localization::Reveal(anim->targetC, showlength);
+                        anim->button->SetCaption(&caption[0]);
 
 					}
 

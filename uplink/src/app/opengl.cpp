@@ -21,6 +21,7 @@
 #include "options/options.h"
 
 #include "app/app.h"
+#include "app/localization.h"
 #include "app/opengl.h"
 #include "app/globals.h"
 #include "app/opengl_interface.h"
@@ -72,6 +73,8 @@ local int mouseY = 0;
 
 void opengl_initialise (int argc, char **argv)
 {
+
+	Localization::SetRussian ( app->GetOptions ()->IsOptionEqualTo ( "game_russian", 1 ) );
 
 	bool debugging = false;
 	if ( app->GetOptions ()->IsOptionEqualTo ( "game_debugstart", 1 ) )

@@ -12,10 +12,15 @@
 
 #include "tosser.h"
 
+class Button;
+
 class MainMenuScreen
 {
 
 protected:
+	static void LanguageDraw ( Button *button, bool highlighted, bool clicked );
+	static void LanguageClick ( Button *button );
+	void RegisterLanguageButton ( int x, int y );
 	DArray<char *> *interface_buttons;
 	virtual void RegisterButton ( int x, int y, int width, int height,
 								  char *caption, char *name );

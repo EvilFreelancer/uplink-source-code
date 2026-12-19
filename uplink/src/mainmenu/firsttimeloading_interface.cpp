@@ -3,6 +3,8 @@
 #include "redshirt.h"
 
 #include "app/app.h"
+#include "app/globals.h"
+#include "game/game.h"
 #include "app/opengl_interface.h"
 
 #include "options/options.h"
@@ -44,6 +46,7 @@ void FirstTimeLoadingInterface::Create ()
 		int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 		int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
+		RegisterLanguageButton ( screenw - 120, 20 );
 		EclRegisterButton ( screenw - 370, screenh - 30, 370, 20, "", "", "firsttimeloading_text" );
 		EclRegisterButtonCallbacks ( "firsttimeloading_text", textbutton_draw, NULL, NULL, NULL );
 
@@ -56,6 +59,8 @@ void FirstTimeLoadingInterface::Remove ()
 
 	if ( IsVisible () ) {
 
+		// The registration screens keep the switch until LocalInterface creates the HUD.
+		if (!game->IsRunning()) MainMenuScreen::Remove ();
 		EclRemoveButton ( "firsttimeloading_text" );		
 
 	}

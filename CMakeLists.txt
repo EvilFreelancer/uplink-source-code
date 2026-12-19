@@ -67,11 +67,15 @@ foreach(config IN LISTS CMAKE_CONFIGURATION_TYPES)
     set_target_properties(uplink PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${config} "${CMAKE_CURRENT_BINARY_DIR}")
 endforeach()
 add_custom_target(game_data COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    ${archives} "${CMAKE_CURRENT_BINARY_DIR}" VERBATIM)
+    ${archives} "${CMAKE_CURRENT_SOURCE_DIR}/assets/NotoSansDisplay-CondensedMedium.ttf"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/Noto-LICENSE.txt" "${CMAKE_CURRENT_BINARY_DIR}" VERBATIM)
 add_dependencies(uplink game_data)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(localization_test tests/localization.cpp uplink/src/app/localization.cpp)
+    target_include_directories(localization_test PRIVATE uplink/src)
+    add_test(NAME localization COMMAND localization_test)
     add_executable(display_test tests/display.cpp)
     target_include_directories(display_test PRIVATE uplink/src)
     add_test(NAME map_geometry COMMAND display_test)

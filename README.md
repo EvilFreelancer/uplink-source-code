@@ -1,6 +1,6 @@
 # Uplink Developer CD - desktop build
 
-Use an out-of-source CMake build. The original makefiles, Visual Studio projects and HTML guides describe the old SDL 1.2 toolchain, not this port. Keep the original licensed data files in `uplink/bin`. The build copies only the ten required `.dat` archives next to the executable, not the old DLLs. Run from a writable build directory. This is not a standalone distribution.
+Use an out-of-source CMake build. The original makefiles, Visual Studio projects and HTML guides describe the old SDL 1.2 toolchain, not this port. Keep the original licensed data files in `uplink/bin`. The build copies the ten required `.dat` archives, `NotoSansDisplay-CondensedMedium.ttf` and `Noto-LICENSE.txt` next to the executable, not the old DLLs. Keep these files together. Run from a writable build directory. This is not a standalone distribution.
 
 ## Linux (Debian 13, GCC or Clang)
 
@@ -41,6 +41,8 @@ ctest --test-dir build/macos --output-on-failure
 
 ## Display and controls
 
+The interface starts in Russian by default. Click **English** or **Русский** at the top right of the startup screen or Options. The label names the language you will switch to. The change is immediate and survives a normal exit. You can also launch with `-game_russian` for English or `+game_russian` for Russian. Translation happens at display time. Company, server and program names stay searchable in English. The original save format and Latin-1 text input are unchanged. Use Latin characters for agent names and passwords.
+
 First launch uses the desktop resolution. Existing profiles keep their saved mode if available. Graphics options take effect after restart. To select a specific window size, or reset fullscreen to the desktop, run one of these commands in the build directory (POSIX shell):
 
 ```sh
@@ -48,7 +50,7 @@ First launch uses the desktop resolution. Existing profiles keep their saved mod
 ./uplink +graphics_fullscreen '!graphics_screenwidth' 0 '!graphics_screenheight' 0 -graphics_safemode
 ```
 
-Choose **Options > Graphics > UI SCALE**, click **Apply Changes** and restart. Auto uses the drawable height: 150% at 1080p, 200% at 1440p and 300% at 2160p. Manual choices are 100, 125, 150, 175, 200, 250 and 300 percent. The game limits the scale to keep at least 640x480 layout units visible. Scaling does not change the display mode. At 150% on Full HD the layout is 1280x720, with fonts rendered at the native display resolution.
+Choose **Options > Graphics > UI SCALE**, click **Apply Changes** and restart. Auto recalculates the scale at each launch: 150% at 1080p, 200% at 1440p and 300% at 2160p. Manual choices are 100, 125, 150, 175, 200, 250 and 300 percent. A manual choice stays fixed until you change it or select Auto again. On a smaller display the game temporarily limits the scale to keep at least 640x480 layout units visible. Scaling does not change the display mode. At 150% on Full HD the layout is 1280x720, with fonts rendered at the native display resolution.
 
 ```sh
 ./uplink '!graphics_uiscale' 200  # Larger controls and text
@@ -60,4 +62,4 @@ The game saves command-line changes. `+graphics_safemode` opens a smaller window
 
 ## Tests
 
-CTest checks map bounds, zoom projection, mouse coordinate scaling, Latin-1 input and `uplink -v`. For the optional Linux test, install `xvfb xauth xdotool imagemagick libgl1-mesa-dri`, configure with `-DUPLINK_GUI_TEST=ON`, rebuild and run CTest. The test uses an isolated X server, a temporary profile, software OpenGL and dummy audio. It checks fullscreen startup, screenshots, an explicit window size, persistence across restarts and F12 exit. It does not check physical audio output or play through a mission.
+CTest checks the translation catalog, formatted messages, map bounds, zoom projection, mouse scaling and hit areas, Latin-1 input and `uplink -v`. For the optional Linux test, install `xvfb xauth xdotool imagemagick libgl1-mesa-dri`, configure with `-DUPLINK_GUI_TEST=ON`, rebuild and run CTest. The test uses an isolated X server, a temporary profile, software OpenGL and dummy audio. It checks fullscreen startup, screenshots, an explicit window size, language and scale persistence across restarts and F12 exit. It does not check physical audio output or play through a mission.

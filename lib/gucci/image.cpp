@@ -33,7 +33,7 @@ Image::Image()
 
 }
 
-Image::Image( const Image& img )
+Image::Image( const Image& img ) : resource(img.resource)
 {
 
 	width = img.width;

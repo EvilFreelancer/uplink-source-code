@@ -11,6 +11,9 @@
 
 #include "eclipse.h"
 #include "opengl_interface.h"
+#include "app/localization.h"
+#include "app/artwork.h"
+#include <vector>
 #include "soundgarden.h"
 #include "gucci.h"
 #include "redshirt.h"
@@ -194,18 +197,12 @@ void imagebutton_draw ( Button *button, bool highlighted, bool clicked )
 
 	UplinkAssert (button);
 	
-	if ( clicked && button->image_clicked ) {
-		button->image_clicked->Draw ( button->x, button->y );
-	}
-	else if ( highlighted && button->image_highlighted ) {
-		button->image_highlighted->Draw ( button->x, button->y );
-	}
-	else {
-		UplinkAssert ( button->image_standard );
-		button->image_standard->Draw ( button->x, button->y );
-	}
+	Image *image = clicked && button->image_clicked ? button->image_clicked :
+                   highlighted && button->image_highlighted ? button->image_highlighted : button->image_standard;
+    UplinkAssert(image && button->image_standard);
+    DrawInterfaceArt(button->image_standard->resource.c_str(), image, button->x, button->y, highlighted, clicked);
 
-	glDisable ( GL_SCISSOR_TEST );
+    glDisable ( GL_SCISSOR_TEST );
 
 }
 
@@ -395,94 +392,54 @@ void border_draw ( Button *button )
 
 }
 
-LList <char *> *wordwraptext ( const char *string, int linesize ) 
+static LList<char *> *wrapLines(const char *text, int width, bool translate)
 {
+    if (!text) return NULL;
+    const std::string source = translate ? Localization::Display(text) : text;
+    std::vector<size_t> offsets(1, 0);
+    std::string lines;
+    size_t start = 0;
+    while (start < source.size()) {
+        size_t end = start, lastSpace = std::string::npos;
+        while (end < source.size() && source[end] != '\n') {
+            if (source[end] == ' ') lastSpace = end;
+            size_t next = source.find_first_of(" \n", end + 1);
+            if (next == std::string::npos) next = source.size();
+            if (GciLiteralWidth(source.substr(start, next - start).c_str()) > width) {
+                if (lastSpace != std::string::npos && lastSpace != start) {
+                    end = lastSpace;
+                } else {
+                    // Split a long address without dropping bytes or cutting a UTF-8 glyph.
+                    do {
+                        size_t glyph = end++;
+                        while (end < next && (source[end] & 0xc0) == 0x80) ++end;
+                        if (glyph > start && GciLiteralWidth(source.substr(start, end - start).c_str()) > width) {
+                            end = glyph;
+                            break;
+                        }
+                    } while (end < next);
+                }
+                break;
+            }
+            end = next;
+        }
+        lines.append(source, start, end - start);
+        if (end == source.size()) break;
+        start = end + (source[end] == ' ' || source[end] == '\n');
+        lines += '\0';
+        offsets.push_back(lines.size());
+    }
+    // Existing callers own a single allocation through the first list item.
+    char *storage = new char[lines.size() + 1];
+    memcpy(storage, lines.c_str(), lines.size() + 1);
+    LList<char *> *result = new LList<char *>();
+    for (size_t offset : offsets) result->PutData(storage + offset);
+    return result;
+}
 
-	/*
-
-		Goes through the string and divides it up into several 
-		smaller strings, taking into account newline characters,
-		and the width of the text area.
-		
-		*/
-
-	if ( !string ) return NULL;
-
-	LList <char *> *llist = new LList <char *> ();
-
-	if ( strlen ( string ) == 0 ) {
-
-		char *emptystring = new char [ 2 ];
-		*emptystring = '\0';
-		llist->PutData ( emptystring );
-		return llist;
-
-	}
-
-	// Calculate the maximum width in characters for 1 line
-	float averagecharsize = ((float) GciTextWidth ( "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" )) / 52.0f;	
-	int linewidth = int (linesize / averagecharsize);
-	if ( linewidth == 0 )
-		linewidth = 1;
-	
-
-	// Create a copy of the string which we will use as our output strings
-	// (All connected together but seperated by 0)
-	// And add a newline on at the end (to make sure a newline will be found)
-
-	size_t newstringsize = strlen(string) + 2;
-	char *newstring = new char [ newstringsize + 1 ];
-	UplinkSnprintf ( newstring, newstringsize, "%s\n", string );
-
-	// Build a linked list of pointers into this new string
-	// Each pointer representing another line
-
-	char *currentpos = newstring;
-	llist->PutData ( currentpos );
-
-	while ( true ) {
-
-		char *nextnewline = strchr ( currentpos, '\n' );
-		if ( !nextnewline ) break;
-
-		if ( nextnewline - currentpos > linewidth ) {
-
-			// This line is too long and needs trimming down
-			// Ignore the newline char we found - it will be dealt with
-			// as part of the next line
-			// Place a terminater in the space between the last 2 words
-			currentpos += linewidth;
-			char oldchar = *(currentpos - 1);
-			*(currentpos - 1) = 0;
-			char *space = strrchr ( currentpos - linewidth, ' ' );
-			
-			if ( space ) {
-				*(currentpos - 1) = oldchar;
-				currentpos = space + 1;
-				*space = 0;
-				llist->PutData ( currentpos );
-			}
-			else {
-				// We cannot wrap this line - the word is longer than the max line width
-				llist->PutData ( currentpos );
-			}
-
-		}
-		else {
-
-			// Found a newline char - replace with a terminator
-			// then add this position in as the next line	
-			// then continue from this position
-			currentpos =  nextnewline + 1;
-			*nextnewline = 0;
-			llist->PutData ( currentpos );
-
-		}
-
-	}
-
-	return llist;
-
+LList<char *> *wordwraptext(const char *text, int width)
+{
+    return wrapLines(text, width, true);
 }
 
 void text_draw	( int x, int y, const char *string, int linesize )
@@ -497,7 +454,7 @@ void text_draw	( int x, int y, const char *string, int linesize )
 			int xpos = x;
 			int	ypos = y + i * 15;
 
-			GciDrawText ( xpos, ypos, wrappedtext->GetData (i) );		
+			GciDrawLiteral ( xpos, ypos, wrappedtext->GetData (i) );
 
 		}
 
@@ -521,42 +478,16 @@ void text_draw ( Button *button, bool highlighted, bool clicked )
 
 	// Print the text
 
-	LList <char *> *wrappedtext = NULL;
-	
-	if ( !highlighted || !EclIsButtonEditable (button->name) ) {
-		
-		wrappedtext = wordwraptext ( button->caption, button->width );
-		
-	}
-	else {
-
-		// Highlighted - put a symbol at the end of every other second
-
-		if ( time(NULL) >= (curserflash - 1) ) {
-
-			size_t newcaptionsize = strlen(button->caption) + 2;
-			char *newcaption = new char [newcaptionsize];
-			UplinkSnprintf ( newcaption, newcaptionsize, "%s_", button->caption );
-
-			wrappedtext = wordwraptext ( newcaption, button->width );
-
-			delete [] newcaption;					// It was copied by wordwraptext
-
-			if ( time(NULL) >= curserflash ) 
-				curserflash = time(NULL) + 2;
-
-		}
-		else {
-
-			wrappedtext = wordwraptext ( button->caption, button->width );
-
-		}
-
-		// Must dirty this button so the curser is redrawn
-
-		EclDirtyButton ( button->name );
-
-	}
+    const bool editable = EclIsButtonEditable(button->name);
+    const bool placeholder = editable && !strcmp(button->caption, "Fill this in");
+    const bool literal = editable || !strncmp(button->name, "username ", 9);
+    std::string caption = literal && !placeholder ? button->caption : Localization::Display(button->caption);
+    if (highlighted && editable && !placeholder) {
+        if (time(NULL) >= curserflash - 1) caption += '_';
+        if (time(NULL) >= curserflash) curserflash = time(NULL) + 2;
+        EclDirtyButton(button->name);
+    }
+    LList<char *> *wrappedtext = wrapLines(caption.c_str(), button->width - 11, false);
 
 	if ( wrappedtext ) {
 
@@ -565,7 +496,7 @@ void text_draw ( Button *button, bool highlighted, bool clicked )
 			int xpos = button->x + 10;
 			int	ypos = button->y + 10 + i * 15;
 
-			GciDrawText ( xpos, ypos, wrappedtext->GetData (i) );		
+			GciDrawLiteral ( xpos, ypos, wrappedtext->GetData (i) );
 
 		}
 
@@ -609,6 +540,8 @@ void textbutton_keypress ( Button *button, char key )
 {
 
 	UplinkAssert (button);
+
+    if (!strcmp(button->caption, "Fill this in") && key >= 32) button->SetCaption("");
 
 	if ( key == 8 ) {
 
@@ -895,6 +828,7 @@ void button_assignbitmap ( char *name, char *standard_f )
 
     char *fullfilename = app->GetOptions()->ThemeFilename( standard_f );
 	Image *image = new Image ();
+	image->resource = fullfilename;
 	image->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
 	image->SetAlpha ( ALPHA );	
     delete [] fullfilename;
@@ -931,6 +865,7 @@ void button_assignbitmaps ( char *name, char *standard_f, char *highlighted_f, c
 
     char *fullfilename = app->GetOptions()->ThemeFilename( standard_f );
 	Image *standard_i = new Image ();
+	standard_i->resource = fullfilename;
 	standard_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
 	standard_i->SetAlpha ( ALPHA );	
     delete [] fullfilename;
@@ -1146,7 +1081,7 @@ void create_stextbox ( int x, int y, int width, int height, char *caption, char 
         numItems = 15;
     }
     else {
-        LList <char *> *wrappedText = wordwraptext( caption, width );
+        LList <char *> *wrappedText = wordwraptext( caption, width - 27 );
 		if ( wrappedText ) {
 			numItems = wrappedText->Size() + 2;
 			if ( wrappedText->ValidIndex (0) && wrappedText->GetData (0) )
@@ -1227,7 +1162,7 @@ void draw_stextbox ( Button *button, bool highlighted, bool clicked )
 
 	SetColour ( "DefaultText" );    
 
-	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width );
+	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width - 11 );
 
 	if ( wrappedtext ) {
 
@@ -1239,7 +1174,7 @@ void draw_stextbox ( Button *button, bool highlighted, bool clicked )
 			int xpos = button->x + 10;
 			int	ypos = button->y + 10 + (i-offset) * 15;
 
-			GciDrawText ( xpos, ypos, wrappedtext->GetData (i), HELVETICA_10 );
+			GciDrawLiteral ( xpos, ypos, wrappedtext->GetData (i), HELVETICA_10 );
 
 		}
 

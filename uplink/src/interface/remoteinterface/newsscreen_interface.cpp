@@ -12,6 +12,7 @@
 #include "eclipse.h"
 
 #include "app/app.h"
+#include "app/localization.h"
 #include "app/globals.h"
 #include "app/miscutils.h"
 #include "app/opengl_interface.h"
@@ -75,7 +76,7 @@ void NewsScreenInterface::ClickNewsButton ( Button *button )
             char *newDetails = cu->GetNews (index)->GetDetails();
             Button *detailsButton = EclGetButton ( "news_details box" );
             UplinkAssert (detailsButton);
-        	LList <char *> *wrappedtext = wordwraptext ( newDetails, detailsButton->width );
+            LList <char *> *wrappedtext = wordwraptext ( newDetails, detailsButton->width - 11 );
 			if ( wrappedtext ) {
 				scrollBox->SetNumItems( wrappedtext->Size() );
 				if ( wrappedtext->ValidIndex (0) && wrappedtext->GetData (0) )
@@ -163,19 +164,9 @@ void NewsScreenInterface::DrawNewsButton ( Button *button, bool highlighted, boo
 		UplinkStrncpy ( subject, news->headline, sizeof ( subject ) );
 		UplinkStrncpy ( date, news->date.GetShortString (), sizeof ( date ) );
 
-        // Get the first line of the news story
-
-        char *fulldetails = news->GetDetails ();
-        char *firstendline = strchr ( fulldetails, '\n' );
-        if ( firstendline && firstendline - fulldetails > 255 )
-            firstendline = fulldetails + 255;
-        char details [256];
-        if ( firstendline ) {
-            strncpy ( details, news->GetDetails (), ( firstendline - fulldetails ) + 1 );
-            details[firstendline - fulldetails] = '\x0';                            // Added by Contraband
-        }
-        else
-            UplinkStrncpy ( details, " ", sizeof ( details ) );
+        // Translate the complete article before selecting its first line.
+        std::string details = Localization::Display(news->GetDetails());
+        details = details.substr(0, details.find('\n'));
 
         // Draw the text items
 
@@ -184,7 +175,7 @@ void NewsScreenInterface::DrawNewsButton ( Button *button, bool highlighted, boo
 		GciDrawText ( button->x + 5, button->y + 10, date );
 
         SetColour ( "DimmedText" );
-        GciDrawText ( button->x + 110, button->y + 25, details );
+        GciDrawLiteral(button->x + 110, button->y + 25, details.c_str());
 
 		glDisable ( GL_SCISSOR_TEST );
 
@@ -227,7 +218,7 @@ void NewsScreenInterface::DrawDetails ( Button *button, bool highlighted, bool c
 
 	SetColour ( "DefaultText" );
 
-	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width );
+	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width - 11 );
 
 	if ( wrappedtext ) {
 
@@ -239,7 +230,7 @@ void NewsScreenInterface::DrawDetails ( Button *button, bool highlighted, bool c
 			int xpos = button->x + 10;
 			int	ypos = button->y + 10 + (i-offset) * 15;
 
-			GciDrawText ( xpos, ypos, wrappedtext->GetData (i), HELVETICA_10 );
+			GciDrawLiteral ( xpos, ypos, wrappedtext->GetData (i), HELVETICA_10 );
 
 		}
 
