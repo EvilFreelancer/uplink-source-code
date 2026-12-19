@@ -374,20 +374,20 @@ void SvbCreateInterface ( int x, int y )
 {
 
 	xpos = x;
-	ypos = y;
+	ypos = y + 7; // Task rows start eight units below the scale anchor.
 
 	if ( !SvbIsInterfaceVisible () ) {
 
 		// Create a button which covers the scale bar (to ensure it is properly masked when removed)
-		EclRegisterButton ( x - 3, y - 4, 106, 11, "", "svb_mask" );
+		EclRegisterButton ( x - 3, y - 1, 106, 16, "", "svb_mask" );
 		EclRegisterButtonCallbacks ( "svb_mask", NULL, NULL, NULL, NULL );
 
 		// Create a title bar
-		EclRegisterButton ( x, y - 15, 100, 12, "CPU usage", "", "svb_titlebar" );
+		EclRegisterButton ( x, y - 15, 100, 14, "CPU usage", "", "svb_titlebar" );
 		EclRegisterButtonCallbacks ( "svb_titlebar", Svb_textbutton_draw, NULL, NULL, NULL );
 
 		// Create the scale bar
-		EclRegisterButton ( x, y, 100, 5, "0...........50...........100", "svb_scalebar" );
+		EclRegisterButton ( x, y, 100, 13, "0...........50...........100", "svb_scalebar" );
 		EclRegisterButtonCallbacks ( "svb_scalebar", Svb_button_draw, NULL, NULL, NULL );
 										  
 		// Create the task buttons

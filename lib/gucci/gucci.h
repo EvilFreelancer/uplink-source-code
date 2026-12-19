@@ -55,6 +55,7 @@ int GciTextWidth ( char *text );
 int GciTextWidth ( char *text, int STYLE );
 
 // For editable fields and text that has already been translated and wrapped.
+#define GCI_PANEL_TITLE 8
 void GciDrawLiteral(int x, int y, const char *text, int style = HELVETICA_10);
 int GciLiteralWidth(const char *text, int style = HELVETICA_10);
 

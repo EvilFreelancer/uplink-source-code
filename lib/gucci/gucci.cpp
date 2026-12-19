@@ -22,16 +22,10 @@
 #include <SDL.h>
 #include "app/localization.h"
 
-static std::map<int, FTGLBitmapFont *> fonts;
+static std::map<int, FTGLPixmapFont *> fonts;
 
-static std::map<int, FTGLPixmapFont *> localizedFonts;
+static std::map<int, FTGLPixmapFont *> interfaceFonts;
 
-static FTFont *DisplayFont(int style, const std::wstring &text)
-{
-    if (localizedFonts[style] && (Localization::IsRussian() || std::any_of(text.begin(), text.end(), [](wchar_t c) { return c >= 0x400 && c <= 0x4ff; })))
-        return localizedFonts[style];
-    return fonts[style];
-}
 #endif // USE_FTGL
 
 #ifdef USE_GLTT
@@ -168,11 +162,25 @@ int GciTextWidth ( char *text, int STYLE )
 }
 
 #ifdef USE_FTGL
+static FTFont *DisplayFont(int style, const std::wstring &text)
+{
+    // Keep Dungeon for English headings. Its wide glyphs do not fit the
+    // original text boxes at a readable size, especially in the login panel.
+    if (style == GCI_PANEL_TITLE)
+        return interfaceFonts[HELVETICA_18] ? interfaceFonts[HELVETICA_18] : fonts[HELVETICA_12];
+    if (!fonts[style]) style = gci_defaultfont;
+    if (!interfaceFonts[style]) return fonts[style];
+    if (style == HELVETICA_18 && !Localization::IsRussian() &&
+        std::all_of(text.begin(), text.end(), [](wchar_t c) { return c < 128; }))
+        return fonts[style];
+    return interfaceFonts[style];
+}
+
 void GciDrawLiteral(int x, int y, const char *text, int style)
 {
     if (!text || !*text) return;
     const std::wstring glyphs = Localization::Glyphs(text);
-    FTFont *font = DisplayFont(fonts[style] ? style : gci_defaultfont, glyphs);
+    FTFont *font = DisplayFont(style, glyphs);
     if (!font) return;
     glRasterPos2i(x, y);
     font->Render(glyphs.c_str());
@@ -182,7 +190,7 @@ int GciLiteralWidth(const char *text, int style)
 {
     if (!text || !*text) return 0;
     const std::wstring glyphs = Localization::Glyphs(text);
-    FTFont *font = DisplayFont(fonts[style] ? style : gci_defaultfont, glyphs);
+    FTFont *font = DisplayFont(style, glyphs);
     return font ? int(font->Advance(glyphs.c_str()) / gciUi.x + 0.5f) : 0;
 }
 #endif
@@ -207,11 +215,9 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
         }
 #endif // USE_GLTT
 #ifdef USE_FTGL
-        int pointSize = int (size * 72.0 / 96.0 + 0.5);
-        
-        FTGLBitmapFont *font = new FTGLBitmapFont(filename);
-        //FTGLPixmapFont *font = new FTGLPixmapFont(filename);
-        if (font->Error() != 0 || !font->FaceSize(static_cast<unsigned>(pointSize * gciUi.y + 0.5f), 96)) {
+        FTGLPixmapFont *font = new FTGLPixmapFont(filename);
+        const int dungeonSize = index == HELVETICA_18 ? size + 1 : size;
+        if (font->Error() || !font->FaceSize(unsigned(dungeonSize * gciUi.y + 0.5f), 72)) {
             delete font;
             return false;
         }
@@ -230,7 +236,7 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
             localized = NULL;
         }
         GciDeleteTrueTypeFont(index);
-        localizedFonts[index] = localized;
+        interfaceFonts[index] = localized;
         fonts[index] = font;
 
         return true;
@@ -244,8 +250,8 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
 void GciDeleteTrueTypeFont ( int index )
 {
 #ifdef USE_FTGL
-    delete localizedFonts[index];
-    localizedFonts[index] = NULL;
+    delete interfaceFonts[index];
+    interfaceFonts[index] = NULL;
     if (fonts[index]) 
         delete fonts[index];
 #endif
@@ -264,8 +270,7 @@ void GciDeleteAllTrueTypeFonts ()
     for (map<int, GLTTBitmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
         GciDeleteTrueTypeFont(x->first);
 #else
-    for (map<int, FTGLBitmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
-    //for (map<int, FTGLPixmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
+    for (map<int, FTGLPixmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
         GciDeleteTrueTypeFont(x->first);
 #endif
 #ifdef USE_GLTT
@@ -287,7 +292,7 @@ void GciDeleteAllTrueTypeFonts ()
     faces.Empty ();
 #endif
     fonts.clear ();
-    localizedFonts.clear();
+    interfaceFonts.clear();
 
 #ifdef USE_GLTT
 	// Added to kill the remaining memory leaks, not needed, could be removed if a updated library come and this function is not in.

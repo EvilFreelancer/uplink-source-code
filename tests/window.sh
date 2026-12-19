@@ -85,16 +85,22 @@ run 1920x1080 "$1" -graphics_safemode '!graphics_screenwidth' 1920 '!graphics_sc
 grep -q 'UI layout: 960x540 windowed' "$HOME/.uplink/debug.log"
 echo "Full HD label widths at 150% and 200%: $auto_width, $large_width"
 test "$auto_width" -gt 65 && test "$large_width" -gt "$auto_width"
-run 1920x1080 "$1" '!graphics_uiscale' 0
+run 1920x1080 "$1" '!graphics_uiscale' 0 -graphics_buttonanimations
 run 1920x1080 "$1"
 grep -q 'UI layout: 1280x720 windowed' "$HOME/.uplink/debug.log"
-# Compare the login label after toggling the language and reopening the same profile.
-russian_width=$(label_width)
+# The heading widths are nearly identical. Compare the first line of login help
+# instead, and guard against falling back to the tiny bitmap body text.
+help_size() {
+    convert "$bmp" -crop 351x24+804+450 +repage -trim -format '%wx%h' info:
+}
+russian_help=$(help_size)
 toggle_language=yes run 1920x1080 "$1"
-english_width=$(label_width)
-test "$english_width" -gt 40 && test "$english_width" -ne "$russian_width"
+english_help=$(help_size)
+echo "Full HD login help, Russian: $russian_help, English: $english_help"
+test "${english_help#*x}" -ge 14 && test "$english_help" != "$russian_help"
+test "$(label_width)" -gt 105
 run 1920x1080 "$1"
-test "$(label_width)" -eq "$english_width"
-toggle_language=settings run 1920x1080 "$1" -graphics_buttonanimations
+test "$(help_size)" = "$english_help"
+toggle_language=settings run 1920x1080 "$1"
 run 1920x1080 "$1"
-test "$(label_width)" -eq "$russian_width"
+test "$(help_size)" = "$russian_help"

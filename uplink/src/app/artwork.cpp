@@ -62,7 +62,7 @@ void tile(int w, int h, bool cyan, bool hover, bool pressed)
     glEnd();
 }
 
-void login(bool password)
+void login(bool password, bool ru)
 {
     tile(220, password ? 110 : 120, true, false, false);
     glColor4f(.68f, .92f, .98f, .22f);
@@ -70,12 +70,12 @@ void login(bool password)
     arc(154, 23, 72, 1.7f, 3.6f);
     glColor3f(.005f, .18f, .24f);
     if (password) {
-        label(110, 35, "Введите пароль", HELVETICA_18);
+        label(110, 35, ru ? "Введите пароль" : "Enter Password to continue", GCI_PANEL_TITLE);
         glRecti(36, 64, 185, 82);
     } else {
-        label(110, 24, "Вход в систему", HELVETICA_18);
-        GciDrawLiteral(10, 66, "Имя", HELVETICA_12);
-        GciDrawLiteral(10, 92, "Код", HELVETICA_12);
+        label(110, 24, ru ? "Вход в систему" : "User authorisation required", GCI_PANEL_TITLE);
+        GciDrawLiteral(10, 66, ru ? "Имя" : "Name", HELVETICA_12);
+        GciDrawLiteral(10, 92, ru ? "Код" : "Code", HELVETICA_12);
         glRecti(57, 53, 208, 71);
         glRecti(57, 79, 208, 97);
     }
@@ -188,18 +188,20 @@ void draw(const char *file, Image *image, bool hover, bool pressed)
         }
         return;
     }
-    if (ru && (!strcmp(file, "userid.tif") || !strcmp(file, "passwordscreen.tif"))) {
-        login(file[0] == 'p');
-    } else if (ru && !strcmp(file, "proceed.tif")) {
+    if (!strcmp(file, "userid.tif") || !strcmp(file, "passwordscreen.tif")) {
+        login(file[0] == 'p', ru);
+    } else if (!strcmp(file, "proceed.tif")) {
         tile(80, 15, true, hover, pressed);
         glColor3f(.01f,.16f,.22f);
-        label(40, 11, "Продолжить", HELVETICA_12);
-    } else if (ru && (!strcmp(file, "accessdenied.tif") || !strcmp(file, "accessgranted.tif"))) {
+        label(40, 11, ru ? "Продолжить" : "Proceed", HELVETICA_12);
+    } else if (!strcmp(file, "accessdenied.tif") || !strcmp(file, "accessgranted.tif")) {
         bool granted = !strcmp(file, "accessgranted.tif");
         glColor3f(1,1,1); glRecti(0,0,100,20);
         glColor3f(0,0,0); glRecti(1,1,99,19);
         glColor3f(granted ? .2f : 1, granted ? 1 : .25f, .2f);
-        label(50,14, granted ? "Доступ открыт" : "Доступ закрыт", HELVETICA_12);
+        const char *status = ru ? (granted ? "Доступ открыт" : "Доступ закрыт")
+                                : (granted ? "Access Granted" : "Access Denied");
+        label(50,14, status, HELVETICA_12);
     } else if (!strncmp(file, "mainmenu/", 9) && image->Width() == 32 && image->Height() == 32) {
         menuIcon(file + 9, hover, pressed);
     } else if (!strcmp(file, "mainmenu/optionno.tif")) {
@@ -211,19 +213,18 @@ void draw(const char *file, Image *image, bool hover, bool pressed)
         label(202,32,"Найдено обновление",HELVETICA_18);
     } else {
         image->Draw(0,0);
-        if (!ru) return;
         if (!strncmp(file, "start/", 6)) {
             glColor3f(0,0,0);
             if (!strncmp(file+6,"localhost_",10)) {
                 glRecti(0,0,64,13); glRecti(0,66,64,79);
-                glColor3f(1,1,1); label(32,10,"Агент"); label(32,76,"[Этот ПК]");
+                glColor3f(1,1,1); label(32,10,ru ? "Агент" : "user"); label(32,76,ru ? "[Этот ПК]" : "[Localhost]");
             } else if (!strcmp(file+6,"gateway.tif")) {
-                glRecti(0,66,64,80); glColor3f(1,1,1); label(32,77,"[Шлюз]");
+                glRecti(0,66,64,80); glColor3f(1,1,1); label(32,77,ru ? "[Шлюз]" : "[Gateway]");
             } else if (!strcmp(file+6,"publicaccessserver.tif")) {
                 glRecti(0,69,100,100); glColor3f(1,1,1);
                 label(50,81,"Uplink Public"); label(50,94,"Access Server");
             }
-        } else if (!strncmp(file,"mainmenu/team",13)) {
+        } else if (ru && !strncmp(file,"mainmenu/team",13)) {
             struct Credit { int x,y,w; const char *first, *second; };
             const Credit titles[] = {{63,61,92,"Первый", "из детей"}, {19,12,75,"Блаженное","неведение"},
                                      {74,66,80,"Любовь и","ненависть"}, {60,20,88,"Счастье","в рабстве"}};

@@ -34,8 +34,8 @@ void Svb_button_draw ( Button *button, bool highlighted, bool clicked )
 	assert ( button );
 
 	int xpos = button->x + 2;
-	int ypos = (button->y + button->height / 2) + 1;
-		
+	int ypos = (button->y + button->height / 2) + 3;
+
 	glBegin ( GL_QUADS );
 
 		if ( clicked ) glColor4f ( 0.5f, 0.5f, 1.0f, 0.6f );
@@ -73,6 +73,7 @@ void Svb_textbutton_draw ( Button *button, bool highlighted, bool clicked )
 	// Clear the background
 	
 	glColor4f ( 0.0f, 0.0f, 0.0f, 1.0f );
+	glBegin ( GL_QUADS );
 		glVertex2i ( button->x,	button->y);
 		glVertex2i ( button->x + button->width, button->y );
 		glVertex2i ( button->x + button->width, button->y + button->height );
@@ -82,7 +83,7 @@ void Svb_textbutton_draw ( Button *button, bool highlighted, bool clicked )
 	// Draw the text
 
 	int xpos = button->x + 2;
-	int ypos = (button->y + button->height / 2) + 1;
+	int ypos = (button->y + button->height / 2) + 3;
 
 	glColor4f ( 1.0f, 1.0f, 1.0f, 0.8f );    
     GciDrawText ( xpos, ypos, button->caption, HELVETICA_10 );
