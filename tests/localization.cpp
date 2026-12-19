@@ -73,6 +73,16 @@ int main()
             "Revelation", "Faith", "10.20.30.40", "alice@example.org"}) check(name, name);
     check("New User", "Новый агент");
     check("Subject : Welcome to Uplink", "Тема: Добро пожаловать в Uplink");
+    check("AccNo", "Счёт");
+    check("Bank", "Банк");
+    check("GRADE 15 UPLINK AGENT\nRating: Beginner", "АГЕНТ Uplink УРОВНЯ 15\nРейтинг: Новичок");
+    check("NEUROMANCER (Unofficial)\nRating: Neutral", "NEUROMANCER (неофициальный)\nРейтинг: Нейтральный");
+    check("Congratulations Agent Next - you have reached the next Uplink Rating.\n\nYour rating is now Intermediate.",
+          "Поздравляем, агент Next. Ваш рейтинг Uplink вырос.\n\nВаш новый рейтинг: Продвинутый.");
+    check("'Counter offer from a friend', From 'internal@Arunmor.net'",
+          "'Встречное предложение от друга', от 'internal@Arunmor.net'");
+    check("RE your email\n'Welcome to ARC'\n\n", "Ответ на Ваше письмо\n'Добро пожаловать в ARC'\n\n");
+    check("Subject : Arunmor has been busted", "Тема: Рейд в штаб-квартире ARC");
     check("15:04.02, 5 March 2010", "15:04:02, 5 мар. 2010");
     check("Payment for this job is 3600 credits.\nYou will require 17 GigaQuads of storage space.\n",
           "Оплата: 3600 кр.\nВам понадобится 17 Gq свободного места.\n");
@@ -97,6 +107,9 @@ int main()
         if (std::wstring(L"Новый агент").find(prefix) != 0) ++errors;
     }
     SetRussian(false);
+    check("Subject : Arunmor has been busted", "Subject : ARC has been busted");
+    check("Arunmor has been busted?", "Arunmor has been busted?");
+    check("'Arunmor has been busted', From 'internal@Arunmor.net'", "'ARC has been busted', From 'internal@Arunmor.net'");
     for (const Entry &entry : catalog) check(entry.english, entry.english);
     SetRussian(true);
     check("Auto", "Авто");

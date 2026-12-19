@@ -47,11 +47,22 @@ struct Pattern {
 
 struct Template {
     Pattern from, to;
-    bool date, equipment, reply;
+    bool equipment, reply;
+    std::vector<bool> translatedFields;
     explicit Template(const Entry &entry) : from(entry.english), to(entry.translation),
-        date(!strcmp(entry.english, "%.2d:%.2d.%.2d, %d %s %d")),
         equipment(from.spans.front().find("Unfortunately, your new gateway") == 0),
-        reply(from.spans.front() == "I have completed the following mission:\n") {}
+        reply(from.spans.front() == "I have completed the following mission:\n") {
+        // Only localize fields known to contain UI text, never names, codes or addresses.
+        for (size_t i = 0; i < from.types.size(); ++i) {
+            const std::string &before = from.spans[i];
+            translatedFields.push_back(reply || equipment ||
+                (i == 4 && !strcmp(entry.english, "%.2d:%.2d.%.2d, %d %s %d")) ||
+                (i == 0 && !strcmp(entry.english, "'%s', From '%s'")) ||
+                before == "RE your email\n'" || before == "Uplink rating : " || before == "\nNeuromancer   : " ||
+                before.find("\nRating: ") != std::string::npos || before.find("Your rating is now ") != std::string::npos ||
+                before.find("Your new rating is ") != std::string::npos);
+        }
+    }
 
     bool match(const std::string &text, std::string &result) const {
         const auto &parts = from.spans;
@@ -79,7 +90,7 @@ struct Template {
                 if (end == pos || !isdigit(static_cast<unsigned char>(text[end - 1]))) return false;
             }
             if (text.compare(end, next.size(), next) != 0) return false;
-            if ((date && i == 4) || reply || equipment)
+            if (translatedFields[i])
                 out += Display(text.substr(pos, end - pos).c_str());
             else out.append(text, pos, end - pos);
             out += to.spans[i + 1];
@@ -133,6 +144,14 @@ bool IsRussian() { return russian; }
 
 std::string Display(const char *text) {
     if (!text || !*text) return {};
+    // The original raid notification names the sender instead of the target.
+    // Correct its subject in the inbox, tooltip and reply, including old saves.
+    if (!strcmp(text, "Arunmor has been busted")) text = "ARC has been busted";
+    else if (!strcmp(text, "Subject : Arunmor has been busted")) text = "Subject : ARC has been busted";
+    else if (!strcmp(text, "'Arunmor has been busted', From 'internal@Arunmor.net'"))
+        text = "'ARC has been busted', From 'internal@Arunmor.net'";
+    else if (!strcmp(text, "RE your email\n'Arunmor has been busted'\n\n"))
+        text = "RE your email\n'ARC has been busted'\n\n";
     if (!russian) return text;
     if (!strpbrk(text, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") && !strchr(text, ':')) return text;
     static const Catalog catalog;

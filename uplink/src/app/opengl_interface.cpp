@@ -480,7 +480,10 @@ void text_draw ( Button *button, bool highlighted, bool clicked )
 
     const bool editable = EclIsButtonEditable(button->name);
     const bool placeholder = editable && !strcmp(button->caption, "Fill this in");
-    const bool literal = editable || !strncmp(button->name, "username ", 9);
+    // When editing, show the actual subject used by the legacy mail composer.
+    const bool preset = !highlighted && !strcmp(button->name, "sendmail_subject") &&
+                        (!strcmp(button->caption, "Mission completed") || !strcmp(button->caption, "RE your email"));
+    const bool literal = (editable && !preset) || !strncmp(button->name, "username ", 9);
     std::string caption = literal && !placeholder ? button->caption : Localization::Display(button->caption);
     if (highlighted && editable && !placeholder) {
         if (time(NULL) >= curserflash - 1) caption += '_';
