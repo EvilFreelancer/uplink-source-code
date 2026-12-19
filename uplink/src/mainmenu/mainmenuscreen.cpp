@@ -58,6 +58,34 @@ void MainMenuScreen::RegisterLanguageButton ( int x, int y )
     EclRegisterButtonCallbacks ( "language_switch", LanguageDraw, LanguageClick, button_click, button_highlight );
 }
 
+void MainMenuScreen::LanguageOptionDraw ( Button *button, bool highlighted, bool clicked )
+{
+    const bool selected = button->userinfo == Localization::IsRussian();
+    button_draw(button, highlighted && !selected, clicked && !selected);
+    if (selected) {
+        SetColour("TextBorder");
+        border_draw(button);
+    }
+}
+
+void MainMenuScreen::LanguageOptionClick ( Button *button )
+{
+    if (button->userinfo != Localization::IsRussian()) LanguageClick(button);
+}
+
+void MainMenuScreen::RegisterLanguageOptions ( int x, int y )
+{
+    if (!Localization::RussianAvailable()) return;
+    RegisterButton(x, y, 60, 24, "Language", "language_label");
+    EclRegisterButtonCallbacks("language_label", button_draw, NULL, NULL, NULL);
+    RegisterButton(x + 64, y, 66, 24, "Русский", "Change language", "language_ru");
+    RegisterButton(x + 134, y, 66, 24, "English", "Change language", "language_en");
+    EclGetButton("language_ru")->userinfo = 1;
+    EclGetButton("language_en")->userinfo = 0;
+    EclRegisterButtonCallbacks("language_ru", LanguageOptionDraw, LanguageOptionClick, button_click, button_highlight);
+    EclRegisterButtonCallbacks("language_en", LanguageOptionDraw, LanguageOptionClick, button_click, button_highlight);
+}
+
 void MainMenuScreen::Create ()
 {	
 	

@@ -87,7 +87,7 @@ void OptionsInterface::Create ()
 		int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 		int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
-		RegisterLanguageButton ( screenw - 120, 20 );
+		RegisterLanguageOptions ( screenw - 208, screenh - 86 );
 
 		EclRegisterButton ( -832, screenh - 50, 32, 32, "", "Edit GAME options", "gameoptions" );
 		EclRegisterButton ( -672, screenh - 50, 32, 32, "", "Edit GRAPHICS options", "graphicsoptions" );

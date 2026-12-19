@@ -21,6 +21,9 @@ protected:
 	static void LanguageDraw ( Button *button, bool highlighted, bool clicked );
 	static void LanguageClick ( Button *button );
 	void RegisterLanguageButton ( int x, int y );
+    void RegisterLanguageOptions ( int x, int y );
+    static void LanguageOptionDraw ( Button *button, bool highlighted, bool clicked );
+    static void LanguageOptionClick ( Button *button );
 	DArray<char *> *interface_buttons;
 	virtual void RegisterButton ( int x, int y, int width, int height,
 								  char *caption, char *name );

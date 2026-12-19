@@ -41,7 +41,7 @@ ctest --test-dir build/macos --output-on-failure
 
 ## Display and controls
 
-The interface starts in Russian by default. Click **English** or **Русский** at the top right of the startup screen or Options. The label names the language you will switch to. The change is immediate and survives a normal exit. You can also launch with `-game_russian` for English or `+game_russian` for Russian. Translation happens at display time. Company, server and program names stay searchable in English. The original save format and Latin-1 text input are unchanged. Use Latin characters for agent names and passwords.
+The interface starts in Russian by default. Use the top-right button at startup or select **Русский** or **English** in the **Language** row in **Options** or **Options > Game**. The selected language is outlined. The change is immediate and survives a normal exit. You can also launch with `-game_russian` for English or `+game_russian` for Russian. Translation happens at display time. Company, server and program names stay searchable in English. The original save format and Latin-1 text input are unchanged. Use Latin characters for agent names and passwords.
 
 First launch uses the desktop resolution. Existing profiles keep their saved mode if available. Graphics options take effect after restart. To select a specific window size, or reset fullscreen to the desktop, run one of these commands in the build directory (POSIX shell):
 

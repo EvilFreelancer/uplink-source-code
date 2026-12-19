@@ -22,10 +22,16 @@ run() {
     "$@" &
     pid=$!
     timeout 10 xdotool search --sync --onlyvisible --pid "$pid" --name '^uplink$' windowfocus
-    if [ "${toggle_language:-no}" = yes ]; then
+    if [ "${toggle_language:-no}" != no ]; then
         # Click in window coordinates, not desktop coordinates (the window may be centred).
         window=$(xdotool search --onlyvisible --pid "$pid" --name '^uplink$' | head -1)
-        xdotool mousemove --window "$window" 1780 45 sleep .15 click 1 sleep .25
+        if [ "$toggle_language" = settings ]; then
+            # Select Russian twice in Options. The active choice must not toggle off.
+            xdotool mousemove --window "$window" 1823 750 sleep .15 click 1 sleep .5 \
+                mousemove --window "$window" 1755 969 sleep .15 click --repeat 2 --delay 250 1 sleep .25
+        else
+            xdotool mousemove --window "$window" 1780 45 sleep .15 click 1 sleep .25
+        fi
     fi
     # SDL queues the key until the main loop starts. The log may still be buffered.
     xdotool key F9
@@ -89,3 +95,6 @@ english_width=$(label_width)
 test "$english_width" -gt 40 && test "$english_width" -ne "$russian_width"
 run 1920x1080 "$1"
 test "$(label_width)" -eq "$english_width"
+toggle_language=settings run 1920x1080 "$1" -graphics_buttonanimations
+run 1920x1080 "$1"
+test "$(label_width)" -eq "$russian_width"

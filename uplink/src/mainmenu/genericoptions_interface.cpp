@@ -174,7 +174,12 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 	UplinkSnprintf ( title, sizeof ( title ), "%s options", optionTYPE );
 	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title, "Close this options screen", "generic_title" );
 	EclRegisterButtonCallback ( "generic_title", ReturnToMainMenuClick );
-	EclRegisterMovement ( "generic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
+	int titleY = screenh - 100 - options->Size () * 20;
+    if (!strcmp(newtype, "game")) {
+        RegisterLanguageOptions(screenw - 210, titleY - 3);
+        titleY -= 28;
+    }
+    EclRegisterMovement ( "generic_title", screenw - 210, titleY, 500 );
 
 	//
 	// Create Each option name and text edit box
@@ -255,6 +260,7 @@ void GenericOptionsInterface::Remove ()
 
 	if ( IsVisible () ) {
 
+		MainMenuScreen::Remove ();
 		EclRemoveButton ( "generic_return" );
 		EclRemoveButton ( "generic_title" );
 
